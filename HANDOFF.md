@@ -4,10 +4,15 @@ Cập nhật: 2026-12-22
 
 ## Trạng thái
 
-- `origin/main` ở `1860f31`, CI xanh. Tính năng hoạt động của repo đã dựng xong, **chưa commit**.
+- `origin/main` ở `aa9651b`, CI xanh. Landing page mới đã dựng xong, **chưa commit**.
 - Ở local: `pnpm test` (34 test), `E2E_PORT=3947 pnpm e2e` (3 test), `pnpm typecheck`, `pnpm build` đều pass.
-- Bản deploy: `https://gitgalaxy-five.vercel.app`. **Nó chưa có `GITHUB_TOKEN` và chưa nối Upstash** (`/api/health`: `githubToken: false`, `cache: memory`), nên `/api/galaxy/*`, `/api/card/*`, `/api/og/*` đều trả 503. `og:image` đã ra đúng domain.
-- **Vẫn chưa gọi GitHub thật lần nào**, kể cả query mới của repo (mới test bằng fixture). Nhánh 429 chưa thử.
+- Bản deploy `https://gitgalaxy-five.vercel.app`: người dùng báo đã thêm biến môi trường, nhưng lúc kiểm lại `/api/health` vẫn trả `githubToken: false`, `cache: memory`, và mọi route cần GitHub vẫn 503. Khả năng cao là chưa redeploy sau khi thêm biến, hoặc biến không gán cho Production, hoặc tên biến Upstash khác tên app cần.
+- **Vẫn chưa gọi GitHub thật lần nào.**
+
+## Landing page
+
+- `apps/web/app/page.tsx` + `app/landing.css`. Không thêm dependency; toàn bộ animation là CSS. Đĩa thiên hà là `layoutGalaxy(demoGalaxy(...))` vẽ bằng SVG.
+- Chưa thử trên Safari, Firefox hay điện thoại thật.
 
 ## Hoạt động của repo
 
@@ -95,6 +100,6 @@ pnpm dev
 
 ## Bước tiếp theo
 
-1. Commit và đẩy tính năng hoạt động của repo; đặt biến môi trường trên Vercel; kiểm `/api/health` rồi thử một repo thật.
+1. Commit và đẩy landing page. Chờ người dùng redeploy với biến môi trường, kiểm `/api/health` rồi thử một thiên hà và một repo thật.
 2. Điền `GITHUB_TOKEN`, mở `/galaxy/<login>` cho một user và một organization, sửa query nếu GitHub báo lỗi.
 3. Deploy Vercel + Upstash, rồi làm phần còn lại của Phase 3 theo GOAL.md.

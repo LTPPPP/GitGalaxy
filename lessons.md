@@ -26,3 +26,7 @@
 - 2026-12-22 — Next.js chỉ cho một `next dev` mỗi thư mục app. Khi khung preview đang chạy server, chạy e2e bằng `E2E_PORT=3947 pnpm e2e`, đừng tắt server của người dùng.
 - 2026-12-22 — Các file tên có đuôi " 2" trong `.next` (bản nhân đôi do macOS) làm `tsc` báo trùng khai báo; xoá các bản nhân đôi trong `.next` là đủ, mã nguồn không bị ảnh hưởng.
 - 2026-12-22 — Trong URL, `..` bị chuẩn hoá trước khi tới route, nên không dùng nó để test nhánh "tên không hợp lệ".
+- 2026-12-22 — Trong CSS của app này, các thuộc tính riêng lẻ `translate` / `rotate` / `scale` không được áp dụng sau khi build (computed là `none`); dùng `transform` cho mọi thứ. Khi một phần tử "biến mất", đo `getBoundingClientRect` và computed style trước khi đoán.
+- 2026-12-22 — Thư mục `Documents` của máy này được iCloud Drive đồng bộ; nó sinh bản nhân đôi tên có đuôi " 2", " 3" trong `apps/web/.next` khi dev và build cùng ghi, làm `tsc` báo trùng khai báo. Dọn bằng cách xoá các bản nhân đôi trong `.next`.
+- 2026-12-22 — Người dùng báo "đã thêm biến" chưa có nghĩa bản deploy đã nhận: `/api/health` vẫn `githubToken: false` cho tới khi redeploy và biến được gán đúng môi trường Production.
+- 2026-12-22 — CSS import ở một trang vẫn còn nạp sau khi điều hướng phía client. `landing.css` có `.stars` trùng với `.stars` của danh sách repo và làm các ô số star phủ kín bảng, chặn mọi cú bấm; test e2e bắt được. Mọi rule của một trang phải nằm dưới class gốc của trang đó (`.landing ...`).

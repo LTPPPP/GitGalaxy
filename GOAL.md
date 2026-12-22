@@ -62,6 +62,10 @@ Ngoài phạm vi v0.1.0: đăng nhập, leaderboard, AI, multiplayer, Space Adve
 - [x] `/api/card/[owner]/[repo]`: thẻ SVG cho README của repo
 - [x] `/repo/[owner]/[name]`: trang hoạt động + đoạn Markdown; panel trong galaxy có link "Activity"
 
+## Đã xong: landing page (2026-12-22)
+
+- [x] Trang chủ phong cách vũ trụ: sao nhấp nháy, tinh vân, đĩa thiên hà thật (từ engine) nghiêng và quay, sao băng, chữ hiện dần; tắt hết khi `prefers-reduced-motion`
+
 ## Nhiệm vụ kế tiếp
 
 Cần người dùng:
