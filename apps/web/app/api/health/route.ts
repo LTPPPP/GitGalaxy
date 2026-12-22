@@ -1,5 +1,5 @@
 import { GENERATOR_VERSION, SCHEMA_VERSION } from '@gitgalaxy/schema'
-import { hasRedis } from '../_lib/store'
+import { hasRedis } from '../../../lib/store'
 
 export function GET() {
   return Response.json(

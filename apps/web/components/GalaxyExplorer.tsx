@@ -1,0 +1,81 @@
+'use client'
+
+import dynamic from 'next/dynamic'
+import { useMemo, useState } from 'react'
+import { layoutGalaxy } from '@gitgalaxy/engine'
+import type { Galaxy } from '@gitgalaxy/schema'
+
+// The only entry point to three.js: it loads after the page is readable, never before.
+const GalaxyCanvas = dynamic(() => import('@/scene/GalaxyCanvas'), { ssr: false })
+
+const VISIBLE = 100
+const number = new Intl.NumberFormat('en')
+
+export function GalaxyExplorer({ galaxy }: { galaxy: Galaxy }) {
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [showAll, setShowAll] = useState(false)
+  const layout = useMemo(() => layoutGalaxy(galaxy.planets, galaxy.owner.id), [galaxy])
+  const byStars = useMemo(() => [...galaxy.planets].sort((a, b) => b.stars - a.stars), [galaxy])
+  const selected = galaxy.planets.find((p) => p.id === selectedId)
+
+  const stars = galaxy.planets.reduce((sum, p) => sum + p.stars, 0)
+  const languages = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const p of galaxy.planets) if (p.language) counts.set(p.language, (counts.get(p.language) ?? 0) + 1)
+    return [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name)
+  }, [galaxy])
+  const { owner } = galaxy
+
+  return (
+    <>
+      <div className="canvas" aria-hidden="true">
+        <GalaxyCanvas layout={layout} ownerId={owner.id} selectedId={selectedId} onSelect={setSelectedId} />
+      </div>
+
+      {/* The same galaxy as real HTML: readable before the 3D loads, by screen readers, and without WebGL. */}
+      <main className="outline">
+        <h1>{owner.name ?? owner.login}</h1>
+        <p>
+          {number.format(galaxy.totalRepos)} public repositories, {number.format(stars)} stars
+          {languages.length > 0 && <>. Mostly {languages.join(', ')}</>}.
+          {galaxy.truncated && <> Showing the {number.format(galaxy.planets.length)} most starred.</>}
+        </p>
+
+        <section aria-live="polite" className="selected">
+          {selected ? (
+            <>
+              <h2>{selected.name}</h2>
+              <p>
+                {number.format(selected.stars)} stars · {number.format(selected.forks)} forks ·{' '}
+                {selected.language ?? 'no language'}
+                {selected.archived && ' · archived'}
+              </p>
+              <a href={`https://github.com/${owner.login}/${selected.name}`} target="_blank" rel="noreferrer">
+                Open on GitHub
+              </a>
+            </>
+          ) : (
+            <p>Select a repository to fly to its planet.</p>
+          )}
+        </section>
+
+        <ul>
+          {(showAll ? byStars : byStars.slice(0, VISIBLE)).map((p) => (
+            <li key={p.id}>
+              <button type="button" aria-pressed={p.id === selectedId} onClick={() => setSelectedId(p.id)}>
+                <span className="dot" style={{ background: p.languageColor ?? '#8b949e' }} />
+                <span className="name">{p.name}</span>
+                <span className="stars">★ {number.format(p.stars)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {!showAll && byStars.length > VISIBLE && (
+          <button type="button" className="more" onClick={() => setShowAll(true)}>
+            Show all {number.format(byStars.length)}
+          </button>
+        )}
+      </main>
+    </>
+  )
+}

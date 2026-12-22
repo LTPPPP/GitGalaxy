@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import type { Planet } from '@gitgalaxy/schema'
-import { layoutGalaxy, pcg3d, planetRadius, R_MAX, rand01, seedFromId } from './index'
+import { layoutGalaxy, pcg3d, planetRadius, R_MAX, rand01, raySphere, seedFromId } from './index'
 
 const M = 0xffffffffn
 function pcg3dRef(x: bigint, y: bigint, z: bigint) {
@@ -95,4 +95,11 @@ test('planetRadius is monotonic and clamped', () => {
 test('engine stays free of rendering and network dependencies', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   expect(Object.keys(pkg.dependencies)).toEqual(['@gitgalaxy/schema'])
+})
+
+test('raySphere: hit, miss, behind, inside', () => {
+  expect(raySphere(0, 0, 0, 0, 0, 1, 0, 0, 10, 2)).toBe(8)
+  expect(raySphere(0, 0, 0, 0, 0, 1, 3, 0, 10, 2)).toBe(-1)
+  expect(raySphere(0, 0, 0, 0, 0, 1, 0, 0, -10, 2)).toBe(-1)
+  expect(raySphere(0, 0, 9, 0, 0, 1, 0, 0, 10, 2)).toBe(0)
 })

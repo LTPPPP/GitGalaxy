@@ -12,17 +12,20 @@ const limiter = hasRedis
     })
   : null
 
+/** On Vercel the platform sets x-forwarded-for, so the first entry is the client. */
+export function clientIp(headers: Headers): string {
+  return headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+}
+
 /**
  * Log-only for now: reports which requests would be blocked so the threshold can be
  * checked against real traffic before it is enforced. Returns true when over the limit.
  */
-export async function overRateLimit(request: Request, route: string): Promise<boolean> {
+export async function overRateLimit(ip: string): Promise<boolean> {
   if (!limiter) return false
-  // On Vercel the platform sets x-forwarded-for, so the first entry is the client.
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
   try {
     const { success } = await limiter.limit(ip)
-    if (!success) console.log(JSON.stringify({ event: 'rate_limit_would_block', route }))
+    if (!success) console.log(JSON.stringify({ event: 'rate_limit_would_block' }))
     return !success
   } catch {
     return false

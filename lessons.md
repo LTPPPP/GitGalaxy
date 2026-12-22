@@ -8,3 +8,7 @@
 - 2026-12-22 — TypeScript 7 không tự nạp `@types/node`; phải khai báo `"types": ["node"]` trong tsconfig.
 - 2026-12-22 — Khoảng cách gần nhất trên xoắn ốc Vogel `r = c·√(n+½)` đo được là 1,546·c (n ≤ 5000, cặp 0–3), nên `SPACING = 7` cho `R_MAX = 5`. Đổi `R_MAX` thì phải đổi `SPACING` và tăng `GENERATOR_VERSION`.
 - 2026-12-22 — Dùng `repositoryOwner` thay vì `user` trong GraphQL: ví dụ `vercel` trong spec là organization, `user(login)` sẽ trả null.
+- 2026-12-22 — `next dev` (Next.js 16.5) tự sinh `apps/web/AGENTS.md` và sinh lại nếu xoá; commit nó cùng code để cây làm việc sạch.
+- 2026-12-22 — Với `frameloop="demand"`, không dùng `delta` của `useFrame` cho animation: sau khi idle nó rất lớn, và nếu kẹp lại thì animation chậm theo frame rate. Dùng `performance.now()` tính từ frame đầu của animation.
+- 2026-12-22 — Sandbox chặn ghi `.claude/launch.json` qua Bash nhưng công cụ Write ghi được; dev server để xem thử phải khởi động bằng preview của app, không phải Bash.
+- 2026-12-22 — Sau khi sửa file, trang dev có thể trắng vài giây trong lúc biên dịch lại; chờ rồi chụp lại trước khi kết luận là lỗi.

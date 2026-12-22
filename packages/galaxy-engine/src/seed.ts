@@ -28,6 +28,10 @@ export function seedFromId(id: number): Seed {
 export const Channel = {
   GalaxyAngle: 0,
   PlanetHeight: 1,
+  NoiseX: 2,
+  NoiseY: 3,
+  NoiseZ: 4,
+  Star: 5,
 } as const
 
 /** Uniform in [0, 1) from the top 24 bits, which float32 represents exactly. */

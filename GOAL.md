@@ -25,15 +25,26 @@ Ngoài phạm vi v0.1.0: đăng nhập, leaderboard, AI, multiplayer, Space Adve
 - [ ] Gọi GitHub thật với một token (chưa có token trong môi trường dựng)
 - [ ] Deploy Vercel + Upstash, kiểm `x-vercel-cache`
 
-## Nhiệm vụ kế tiếp: Phase 2 (REPORT.md mục 16)
+## Đã xong: Phase 2, phần lõi (2026-12-22)
 
-- [ ] Trang `/galaxy/[username]`: shell tĩnh + `GalaxyOutline` (DOM mirror) + `GalaxyMap2D`
-- [ ] `apps/web/scene/`: `InstancedMesh` cho hành tinh, picking ray–sphere, near/far động, DPR thích ứng
-- [ ] Camera fly-to (van Wijk), `prefers-reduced-motion`
-- [ ] Shader: `pcg3d` GLSL + test CPU↔GPU, simplex + Fresnel rim
-- [ ] Bảng màu ngôn ngữ (OKLCH từ Linguist) + chế độ Okabe–Ito
+- [x] Trang `/galaxy/[username]`: danh sách repo bằng HTML (`GalaxyExplorer`) + canvas tải lười
+- [x] `apps/web/scene/`: một `InstancedMesh` cho mọi hành tinh, starfield, picking ray–sphere, near/far động
+- [x] Camera: orbit, fly-to theo van Wijk (`d3-interpolate`), `prefers-reduced-motion` thì cắt cảnh
+- [x] Shader hành tinh: value noise hash số nguyên, wrapped diffuse, Fresnel rim, hành tinh chết cho repo archived
+- [x] Trang chủ có form nhập username; dữ liệu demo khi dev không có `GITHUB_TOKEN`
 
-Phase 3: OG image, RUM, Time Machine tầng 1, property test, benchmark mobile, bật chặn rate limit.
+## Nhiệm vụ kế tiếp
+
+Còn lại của Phase 2:
+
+- [ ] Gọi GitHub thật với token (vẫn chưa làm)
+- [ ] `GalaxyMap2D` (SVG) làm fallback khi không có WebGL
+- [ ] Bảng màu ngôn ngữ chuẩn hoá OKLCH + chế độ Okabe–Ito (hiện dùng thẳng màu GitHub trả về)
+- [ ] Moon cho forks, quỹ đạo, `HeroPlanet` LOD khi focus
+- [ ] Test CPU↔GPU cho hash; Playwright smoke; lint `no-restricted-imports` cho `three`
+- [ ] DPR thích ứng (`PerformanceMonitor`) nếu sau này có animation liên tục
+
+Phase 3: OG image, RUM, Time Machine tầng 1, property test, benchmark mobile, bật chặn rate limit, deploy.
 
 ## Quy tắc
 

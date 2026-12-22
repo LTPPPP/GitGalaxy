@@ -4,9 +4,27 @@ Cập nhật: 2026-12-22
 
 ## Trạng thái
 
-- Phase 1 đã dựng xong, chưa commit. `pnpm test` (22 test), `pnpm typecheck`, `pnpm build` đều pass.
-- Đã chạy thử server local không có token: `/api/health` 200, username sai 400, chữ hoa 308 về chữ thường, thiếu `GITHUB_TOKEN` 503 `no-store`.
-- **Chưa gọi GitHub thật lần nào.** Query GraphQL và schema response chỉ được test bằng fixture.
+- Phase 1 đã commit và đẩy lên `origin/main` (CI pass). Phần lõi Phase 2 đã dựng xong, **chưa commit**.
+- `pnpm test` (23 test), `pnpm typecheck`, `pnpm build` đều pass.
+- Đã xem thử trong trình duyệt với dữ liệu demo 300 hành tinh: scene hiển thị, chọn repo trong danh sách thì camera bay tới, bấm hành tinh thì chọn đúng repo, bấm chỗ trống thì bỏ chọn, layout mobile đúng, console không có lỗi.
+- **Chưa gọi GitHub thật lần nào.** Chưa thử trên thiết bị mobile thật, Safari hay Firefox. Chưa đo FPS.
+
+## Phase 2 thêm gì
+
+- `apps/web/lib/galaxy.ts` — `getGalaxy(login, ip)` dùng chung cho API route và trang; `lib/demo-galaxy.ts` trả dữ liệu giả khi không có token và không phải production.
+- `apps/web/app/galaxy/[username]/page.tsx` — Server Component; `components/GalaxyExplorer.tsx` — danh sách repo HTML + panel repo đang chọn + canvas `dynamic(..., { ssr: false })`.
+- `apps/web/scene/GalaxyCanvas.tsx` — `Planets` (InstancedMesh, raycast ghi đè bằng `raySphere`), `Starfield`, `CameraRig`; `scene/planet-material.ts` — shader.
+- `packages/galaxy-engine/src/raySphere.ts`; thêm channel `NoiseX/Y/Z`, `Star`.
+- `.claude/launch.json` (không commit) — dev server cổng 3947 cho preview.
+
+## Khác với REPORT.md ở Phase 2
+
+- Không dùng Zustand: state chọn repo là `useState` trong `GalaxyExplorer`.
+- Không dùng drei: `OrbitControls` lấy thẳng từ `three/addons`.
+- Không auto-rotate nên luôn `frameloop="demand"`; vì vậy chưa cần nút Pause và `PerformanceMonitor`.
+- Chưa bật `reversedDepthBuffer`; chỉ dùng near/far động.
+- Noise là value noise với lattice hash `pcg3d`, không phải simplex của `stegu/webgl-noise`.
+- Ánh sáng là một hướng cố định, không phải từ tâm thiên hà.
 
 ## Cấu trúc
 
@@ -39,6 +57,6 @@ pnpm dev
 
 ## Bước tiếp theo
 
-1. Điền `GITHUB_TOKEN`, gọi `/api/galaxy/<login>` cho một user và một organization, sửa query nếu GitHub báo lỗi.
-2. Commit, đẩy lên GitHub, kiểm CI.
-3. Bắt đầu Phase 2 theo GOAL.md.
+1. Commit và đẩy phần Phase 2.
+2. Điền `GITHUB_TOKEN`, mở `/galaxy/<login>` cho một user và một organization, sửa query nếu GitHub báo lỗi.
+3. Làm phần còn lại của Phase 2 theo GOAL.md.
