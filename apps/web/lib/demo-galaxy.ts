@@ -17,15 +17,18 @@ export function demoGalaxy(login: string, count = 300): Galaxy {
     const lang = a % 8 < LANGUAGES.length ? LANGUAGES[a % 8]! : null
     return {
       id: 1000 + i,
-      name: `demo-repo-${i + 1}`,
+      name: i === 0 ? login : `demo-repo-${i + 1}`, // the first one is the profile repository: the sun
       stars: Math.floor(10 ** ((b / 2 ** 32) ** 3 * 5)) - 1, // most small, a few huge
       forks: c % 50,
       archived: c % 11 === 0,
       fork: false,
       createdAt: new Date(Date.UTC(2014, 0, 1) + i * 14 * 86_400_000).toISOString(),
-      pushedAt: null,
+      pushedAt: new Date(Date.UTC(2026, 0, 1) - (c % 900) * 86_400_000).toISOString(),
       language: lang?.[0] ?? null,
       languageColor: lang?.[1] ?? null,
+      sizeKb: Math.floor(10 ** ((a / 2 ** 32) * 6)),
+      openIssues: b % 5 === 0 ? b % 300 : 0,
+      hasHomepage: a % 4 === 0,
     }
   })
   return {
@@ -57,6 +60,16 @@ export function demoRepoActivity(owner: string, name: string): RepoActivity {
     pullRequests: 1_112,
     releases: 14,
     commits: buckets.reduce((a, b) => a + b, 0),
+    description: 'A made-up repository for development without a GitHub token.',
+    homepage: 'https://example.com',
+    license: 'MIT',
+    topics: ['demo', 'galaxy'],
+    sizeKb: 48_000,
+    watchers: 321,
+    openIssues: 87,
+    openPullRequests: 12,
+    mergedPullRequests: 1_050,
+    contributors: 64,
     buckets,
     releaseDates: Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(2018, 6 + i * 6, 1)).toISOString()),
     languages: [

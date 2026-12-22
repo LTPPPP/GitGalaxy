@@ -1,4 +1,4 @@
-import { planetRadius, R_MAX, SPACING, type GalaxyLayout } from '@gitgalaxy/engine'
+import { planetRadius, R_MAX, galaxyRadius, SUN_RADIUS, type GalaxyLayout } from '@gitgalaxy/engine'
 
 /**
  * The galaxy seen from straight above, as SVG. Same coordinates as the 3D scene, so a
@@ -8,23 +8,38 @@ export function GalaxyMap2D({
   layout,
   colors,
   visible,
+  sunId,
   selectedId,
   onSelect,
 }: {
   layout: GalaxyLayout
   colors: Map<number, string>
   visible: number
+  sunId: number | null
   selectedId: number | null
   onSelect: (id: number | null) => void
 }) {
   const { order, positions } = layout
-  const extent = SPACING * Math.sqrt(Math.max(1, order.length)) + R_MAX * 2
+  const extent = galaxyRadius(order.length) + R_MAX
   return (
     <svg
       className="map2d"
       viewBox={`${-extent} ${-extent} ${2 * extent} ${2 * extent}`}
       onClick={() => onSelect(null)}
     >
+      <circle
+        r={SUN_RADIUS}
+        fill="#ffcf70"
+        stroke={sunId !== null && sunId === selectedId ? '#fff' : 'none'}
+        strokeWidth={1.5}
+        onClick={(e) => {
+          if (sunId === null) return
+          e.stopPropagation()
+          onSelect(sunId)
+        }}
+      >
+        <title>Sun</title>
+      </circle>
       {order.slice(0, visible).map((planet, i) => (
         <circle
           key={planet.id}

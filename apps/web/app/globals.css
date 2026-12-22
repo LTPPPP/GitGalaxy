@@ -37,7 +37,7 @@ button, input { font: inherit; color: inherit; }
 .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stars { color: var(--muted); font-variant-numeric: tabular-nums; }
-.toggles { display: flex; gap: 8px; margin-bottom: 12px; }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .toggles button { margin: 0; padding: 4px 10px; font-size: 13px; }
 .toggles button[aria-pressed='true'] { background: rgb(138 180 255 / 0.25); border-color: var(--accent); }
 .time { margin-bottom: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
@@ -49,6 +49,14 @@ button, input { font: inherit; color: inherit; }
 .embed { margin-top: 16px; font-size: 13px; }
 .embed summary { cursor: pointer; color: var(--accent); }
 .embed textarea { width: 100%; margin-top: 6px; padding: 8px; font: 12px ui-monospace, monospace; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+.details { margin-top: 10px; font-size: 13px; }
+.details dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 8px 0; }
+.details dt { color: var(--muted); font-size: 11px; }
+.details dd { margin: 0; font-variant-numeric: tabular-nums; }
+.details img { display: block; width: 100%; height: auto; margin-top: 8px; }
+.legend { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 8px 0 0; }
+.legend dt { color: var(--text); }
+.legend dd { margin: 0; color: var(--muted); }
 .repo { max-width: 560px; }
 .repo-card svg { width: 100%; height: auto; display: block; margin: 16px 0; }
 .repo textarea { width: 100%; margin: 6px 0 12px; padding: 8px; font: 12px ui-monospace, monospace; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; }

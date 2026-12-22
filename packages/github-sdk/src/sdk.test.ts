@@ -202,8 +202,17 @@ const repoMeta = (extra: object = {}) => ({
   stargazerCount: 5,
   forkCount: 2,
   owner: { login: 'Octo' },
+  description: 'Says hello',
+  homepageUrl: '',
+  diskUsage: 2048,
+  licenseInfo: { spdxId: 'MIT' },
+  repositoryTopics: { nodes: [{ topic: { name: 'demo' } }, null] },
+  watchers: { totalCount: 6 },
   issues: { totalCount: 3 },
+  openIssues: { totalCount: 1 },
   pullRequests: { totalCount: 4 },
+  openPullRequests: { totalCount: 1 },
+  mergedPullRequests: { totalCount: 2 },
   releases: { totalCount: 2, nodes: [{ publishedAt: '2021-01-01T00:00:00Z' }, { publishedAt: null }, null] },
   languages: {
     totalSize: 100,
@@ -216,24 +225,33 @@ const repoMeta = (extra: object = {}) => ({
   ...extra,
 })
 
-test('repo activity: counts commits per time slice in one aliased query', async () => {
-  const slices = Object.fromEntries(Array.from({ length: 48 }, (_, i) => [`b${i}`, { totalCount: i }]))
+test('repo activity: slices are differences of cumulative until-only counts', async () => {
+  // Cumulative: 0, 1, 3, 6, ... so slice i holds i commits.
+  const slices = Object.fromEntries(Array.from({ length: 48 }, (_, i) => [`b${i}`, { totalCount: (i * (i + 1)) / 2 }]))
   const fetch = vi
     .fn()
     .mockResolvedValueOnce(json({ data: { repository: repoMeta() } }))
+    .mockResolvedValueOnce(
+      new Response('[{}]', {
+        headers: { link: '<https://api.github.com/x?per_page=1&anon=true&page=2>; rel="next", <https://api.github.com/x?per_page=1&anon=true&page=17>; rel="last"' },
+      }),
+    )
     .mockResolvedValueOnce(json({ data: { repository: { defaultBranchRef: { target: slices } } } }))
   const activity = await fetchRepoActivity('octo', 'hello', { ...base, fetch, now: () => Date.UTC(2024, 0, 1) })
 
   expect(repoActivitySchema.safeParse(activity).success).toBe(true)
   expect(activity).toMatchObject({ id: 77, owner: 'Octo', name: 'Hello', commits: 96, releases: 2 })
+  expect(activity).toMatchObject({ contributors: 17, license: 'MIT', homepage: null, topics: ['demo'], sizeKb: 2048 })
+  expect(fetch.mock.calls[1]![0]).toBe('https://api.github.com/repos/Octo/Hello/contributors?per_page=1&anon=true')
   expect(activity!.buckets).toEqual(Array.from({ length: 48 }, (_, i) => i))
   expect(activity!.releaseDates).toEqual(['2021-01-01T00:00:00Z'])
   expect(activity!.languages.map((l) => l.share)).toEqual([0.75, 0.25])
 
-  const query: string = JSON.parse(fetch.mock.calls[1]![1].body).query
+  const query: string = JSON.parse(fetch.mock.calls[2]![1].body).query
   expect(query.match(/history\(/g)).toHaveLength(48)
-  expect(query).toContain('b0: history(until: "2020-01-31T10:30:00.000Z")') // first slice is open-ended at the start
-  expect(query).toContain('until: "2024-01-01T00:00:00.000Z")') // last slice ends now
+  expect(query).not.toContain('since') // since+until undercounts on real GitHub
+  expect(query).toContain('b0: history(until: "2020-01-31T10:30:00.000Z")')
+  expect(query).toContain('b47: history(until: "2024-01-01T00:00:00.000Z")') // last boundary is now
 })
 
 test('repo activity: private and missing repositories are null; empty repositories cost one call', async () => {

@@ -33,6 +33,9 @@ export const Channel = {
   NoiseZ: 4,
   Star: 5,
   Moon: 6,
+  Asteroid: 7,
+  RingTilt: 8,
+  OrbitTilt: 9,
 } as const
 
 /** Uniform in [0, 1) from the top 24 bits, which float32 represents exactly. */

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { redirect } from 'next/navigation'
-import { layoutGalaxy, pcg3d, planetColors, planetRadius, R_MAX, SPACING } from '@gitgalaxy/engine'
+import { galaxyRadius, layoutGalaxy, pcg3d, planetColors, planetRadius, R_MAX, SUN_RADIUS } from '@gitgalaxy/engine'
 import { demoGalaxy } from '@/lib/demo-galaxy'
 import './landing.css'
 
@@ -13,7 +13,7 @@ async function explore(form: FormData) {
 const galaxy = demoGalaxy('demo', 260)
 const { order, positions } = layoutGalaxy(galaxy.planets, galaxy.owner.id)
 const colors = planetColors(galaxy.planets, 'language')
-const extent = SPACING * Math.sqrt(order.length) + R_MAX * 2
+const extent = galaxyRadius(order.length) + R_MAX
 
 // Background stars from the engine's hash: same sky on every render, no hydration mismatch.
 const STARS = Array.from({ length: 220 }, (_, i) => {
@@ -41,6 +41,7 @@ export default function Home() {
         <div className="nebula" />
         <div className="disc">
           <svg viewBox={`${-extent} ${-extent} ${2 * extent} ${2 * extent}`}>
+            <circle r={SUN_RADIUS * 1.5} fill="#ffcf70" />
             {order.map((planet, i) => (
               <circle
                 key={planet.id}

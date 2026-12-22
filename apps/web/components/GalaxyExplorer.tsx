@@ -2,9 +2,10 @@
 
 import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useState } from 'react'
-import { layoutGalaxy, planetColors, planetsExistingAt } from '@gitgalaxy/engine'
+import { layoutGalaxy, planetColors, planetsExistingAt, splitSun } from '@gitgalaxy/engine'
 import type { Galaxy } from '@gitgalaxy/schema'
 import { GalaxyMap2D } from './GalaxyMap2D'
+import { RepoDetails } from './RepoDetails'
 import { TimeMachine } from './TimeMachine'
 
 // The only entry point to three.js: it loads after the page is readable, never before.
@@ -25,12 +26,22 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
     () => planetColors(galaxy.planets, colorBlind ? 'colorblind' : 'language'),
     [galaxy, colorBlind],
   )
-  const layout = useMemo(() => layoutGalaxy(galaxy.planets, galaxy.owner.id), [galaxy])
+  // The profile README repository is the sun, not a planet.
+  const { sun, planets } = useMemo(() => splitSun(galaxy.planets, galaxy.owner.login), [galaxy])
+  const layout = useMemo(() => layoutGalaxy(planets, galaxy.owner.id), [planets, galaxy])
+  // Motion is on unless the system asks for less of it; the button turns it off for anyone.
+  const [animate, setAnimate] = useState(true)
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setAnimate(false)
+  }, [])
   // Time machine. null = now. Only repo creation dates are replayed: GitHub has no record
   // of how many stars a repo had in the past, so sizes always show today's stars.
   const [time, setTime] = useState<number | null>(null)
   const visible = time === null ? layout.order.length : planetsExistingAt(layout.order, time)
-  const existing = useMemo(() => new Set(layout.order.slice(0, visible).map((p) => p.id)), [layout, visible])
+  const existing = useMemo(
+    () => new Set([...layout.order.slice(0, visible), ...(sun ? [sun] : [])].map((p) => p.id)),
+    [layout, visible, sun],
+  )
   const byStars = useMemo(() => [...galaxy.planets].sort((a, b) => b.stars - a.stars), [galaxy])
   const listed = byStars.filter((p) => existing.has(p.id))
   const shownId = selectedId !== null && existing.has(selectedId) ? selectedId : null
@@ -52,6 +63,7 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
             layout={layout}
             colors={colors}
             visible={visible}
+            sunId={sun?.id ?? null}
             selectedId={shownId}
             onSelect={setSelectedId}
           />
@@ -61,7 +73,10 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
               layout={layout}
               colors={colors}
               visible={visible}
+              now={Date.parse(galaxy.fetchedAt)}
               ownerId={owner.id}
+              sunId={sun?.id ?? null}
+              animate={animate}
               selectedId={shownId}
               onSelect={setSelectedId}
             />
@@ -87,6 +102,11 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
           <button type="button" aria-pressed={colorBlind} onClick={() => setColorBlind(!colorBlind)}>
             Colour-blind palette
           </button>
+          {webgl !== false && !flat && (
+            <button type="button" aria-pressed={!animate} onClick={() => setAnimate(!animate)}>
+              Pause motion
+            </button>
+          )}
         </div>
 
         <TimeMachine order={layout.order} end={Date.parse(galaxy.fetchedAt)} time={time} onChange={setTime} />
@@ -105,6 +125,7 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
               </a>
               {' · '}
               <a href={`/repo/${owner.login}/${selected.name}`}>Activity</a>
+              <RepoDetails owner={owner.login} name={selected.name} />
             </>
           ) : (
             <p>Select a repository to fly to its planet.</p>
@@ -122,6 +143,31 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
             </li>
           ))}
         </ul>
+        <details className="embed">
+          <summary>What the planets show</summary>
+          <dl className="legend">
+            <dt>Sun</dt>
+            <dd>the account; its profile README repository, if it has one</dd>
+            <dt>Size</dt>
+            <dd>stars</dd>
+            <dt>Colour</dt>
+            <dd>main language</dd>
+            <dt>Aura</dt>
+            <dd>stars: more stars, wider glow</dd>
+            <dt>Temperature</dt>
+            <dd>last push: glowing hot if recent, frozen poles if long ago</dd>
+            <dt>Gas bands</dt>
+            <dd>repository size: large ones are gas giants</dd>
+            <dt>Rings</dt>
+            <dd>the repository has a homepage</dd>
+            <dt>Moons</dt>
+            <dd>forks</dd>
+            <dt>Asteroids</dt>
+            <dd>open issues</dd>
+            <dt>Grey</dt>
+            <dd>archived</dd>
+          </dl>
+        </details>
         <details className="embed">
           <summary>Add this galaxy to a README</summary>
           <p>Paste this Markdown into any README. It shows a card that links here.</p>

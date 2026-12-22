@@ -12,6 +12,9 @@ test('username -> galaxy -> pick a repository -> travel back in time', async ({ 
 
   await page.getByRole('button', { name: /^demo-repo-/ }).first().click()
   await expect(page.getByRole('link', { name: 'Open on GitHub' })).toBeVisible()
+  // Details load on demand for the selected repository.
+  await expect(page.getByText('Contributors')).toBeVisible()
+  await expect(page.getByRole('img', { name: /Commit timeline of/ })).toBeVisible()
 
   const repos = page.getByRole('button', { name: /^demo-repo-/ })
   const all = await repos.count()
@@ -30,7 +33,7 @@ test('share image and bad usernames', async ({ request }) => {
   expect(card.status()).toBe(200)
   expect(card.headers()['content-type']).toContain('image/svg+xml')
   const svg = await card.text()
-  expect(svg.match(/<circle /g)).toHaveLength(300)
+  expect(svg.match(/<circle /g)).toHaveLength(300) // 299 planets and the sun
   expect(svg).not.toContain('<script')
 
   const repoCard = await request.get('/api/card/Demo/Some.Repo')

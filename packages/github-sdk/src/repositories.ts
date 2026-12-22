@@ -17,11 +17,15 @@ const QUERY = `query($login: String!, $cursor: String) {
       nodes {
         databaseId name stargazerCount forkCount isArchived isFork createdAt pushedAt
         primaryLanguage { name color }
+        diskUsage homepageUrl
+        issues(states: OPEN) { totalCount }
       }
     }
   }
 }`
 
+// Deliberately absent from the query: releases { totalCount }. Across 100 repositories it
+// makes GitHub time out for large organizations (measured); open issues and size are cheap.
 // Only the fields we use; validated because GitHub's response is a trust boundary.
 const ownerSchema = z.object({
   login: z.string(),
@@ -44,6 +48,9 @@ const ownerSchema = z.object({
           createdAt: z.string(),
           pushedAt: z.string().nullable(),
           primaryLanguage: z.object({ name: z.string(), color: z.string().nullable() }).nullable(),
+          diskUsage: z.number().nullish(),
+          homepageUrl: z.string().nullish(),
+          issues: z.object({ totalCount: z.number() }).optional(),
         })
         .nullable(),
     ),
@@ -82,6 +89,9 @@ export async function fetchUserGalaxy(login: string, opts: FetchGalaxyOptions): 
         pushedAt: n.pushedAt,
         language: n.primaryLanguage?.name ?? null,
         languageColor: n.primaryLanguage?.color ?? null,
+        sizeKb: n.diskUsage ?? 0,
+        openIssues: n.issues?.totalCount ?? 0,
+        hasHomepage: Boolean(n.homepageUrl),
       })
     }
 

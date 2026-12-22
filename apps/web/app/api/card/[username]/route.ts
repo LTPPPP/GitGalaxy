@@ -1,4 +1,4 @@
-import { layoutGalaxy, planetColors, planetRadius, R_MAX, SPACING } from '@gitgalaxy/engine'
+import { galaxyRadius, layoutGalaxy, planetColors, planetRadius, R_MAX, splitSun, SUN_RADIUS } from '@gitgalaxy/engine'
 import { usernameSchema } from '@gitgalaxy/schema'
 import { getGalaxy } from '@/lib/galaxy'
 import { clientIp } from '@/lib/rate-limit'
@@ -27,9 +27,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
   }
   if (!galaxy) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'public, s-maxage=300' } })
 
-  const { order, positions } = layoutGalaxy(galaxy.planets, galaxy.owner.id)
+  const { order, positions } = layoutGalaxy(splitSun(galaxy.planets, galaxy.owner.login).planets, galaxy.owner.id)
   const colors = planetColors(galaxy.planets, 'language')
-  const extent = SPACING * Math.sqrt(Math.max(1, order.length)) + R_MAX * 2
+  const extent = galaxyRadius(order.length) + R_MAX
   const scale = MAP / (2 * extent)
   const stars = galaxy.planets.reduce((sum, p) => sum + p.stars, 0)
   const circles = order
@@ -53,7 +53,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
 <text x="24" y="124" font-size="13" fill="#9aa0b8">${number.format(galaxy.totalRepos)} repositories</text>
 <text x="24" y="144" font-size="13" fill="#9aa0b8">${number.format(stars)} stars</text>
 </g>
-<g transform="translate(${W - MAP / 2 - 16} ${H / 2})">${circles}</g>
+<g transform="translate(${W - MAP / 2 - 16} ${H / 2})"><circle r="${Math.max(1.5, SUN_RADIUS * scale).toFixed(1)}" fill="#ffcf70"/>${circles}</g>
 </svg>`
   return new Response(svg, {
     headers: {

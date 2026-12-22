@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og'
-import { layoutGalaxy, planetColors, planetRadius, R_MAX, SPACING } from '@gitgalaxy/engine'
+import { galaxyRadius, layoutGalaxy, planetColors, planetRadius, R_MAX, splitSun, SUN_RADIUS } from '@gitgalaxy/engine'
 import { usernameSchema } from '@gitgalaxy/schema'
 import { getGalaxy } from '@/lib/galaxy'
 import { clientIp } from '@/lib/rate-limit'
@@ -22,9 +22,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
   }
   if (!galaxy) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'public, s-maxage=300' } })
 
-  const { order, positions } = layoutGalaxy(galaxy.planets, galaxy.owner.id)
+  const { order, positions } = layoutGalaxy(splitSun(galaxy.planets, galaxy.owner.login).planets, galaxy.owner.id)
   const colors = planetColors(galaxy.planets, 'language')
-  const extent = SPACING * Math.sqrt(Math.max(1, order.length)) + R_MAX * 2
+  const extent = galaxyRadius(order.length) + R_MAX
   const stars = galaxy.planets.reduce((sum, p) => sum + p.stars, 0)
 
   return new ImageResponse(
@@ -49,6 +49,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
           </div>
         </div>
         <svg width={SIZE} height={SIZE} viewBox={`${-extent} ${-extent} ${2 * extent} ${2 * extent}`}>
+          <circle cx={0} cy={0} r={SUN_RADIUS} fill="#ffcf70" />
           {order.map((planet, i) => (
             <circle
               key={planet.id}

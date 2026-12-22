@@ -4,7 +4,16 @@ import type { Planet } from '@gitgalaxy/schema'
 import {
   hexToOklab,
   layoutGalaxy,
+  asteroidCount,
+  galaxyRadius,
+  orbitPositions,
+  orbitsOf,
+  splitSun,
+  SUN_RADIUS,
   moonCount,
+  planetAura,
+  planetGas,
+  planetHeat,
   normalizeColor,
   OKABE_ITO,
   oklabToHex,
@@ -69,6 +78,9 @@ const planet = (id: number, stars = 0): Planet => ({
   pushedAt: null,
   language: null,
   languageColor: null,
+  sizeKb: 0,
+  openIssues: 0,
+  hasHomepage: false,
 })
 const planets = (n: number) => Array.from({ length: n }, (_, i) => planet(i + 1))
 
@@ -222,4 +234,55 @@ test('property: any colour normalizes to a valid hex that is bright enough for a
     expect(out).toMatch(/^#[0-9a-f]{6}$/)
     expect(hexToOklab(out)[0]).toBeGreaterThan(0.55)
   }
+})
+
+test('planet traits: heat cools with time since the last push, aura and gas are log scales, asteroids are capped', () => {
+  const now = Date.UTC(2026, 0, 1)
+  expect(planetHeat(new Date(now).toISOString(), now)).toBe(1)
+  expect(planetHeat(new Date(now - 180 * 86_400_000).toISOString(), now)).toBeCloseTo(Math.exp(-1), 6)
+  expect(planetHeat(null, now)).toBe(0)
+  expect(planetHeat('2099-01-01T00:00:00Z', now)).toBe(1) // clock skew never overheats
+  expect([0, 99, 9_999, 10 ** 7].map(planetAura).map((v) => +v.toFixed(2))).toEqual([0, 0.5, 1, 1])
+  expect([0, 999, 300_000, 10 ** 9].map(planetGas).map((v) => +v.toFixed(2))).toEqual([0, 0, 0.99, 1])
+  expect([0, 1, 3, 255, 10_000].map(asteroidCount)).toEqual([0, 3, 6, 24, 24])
+})
+
+test('the centre is left clear for the sun and galaxyRadius bounds every planet', () => {
+  for (const n of [1, 2, 53, 1000]) {
+    const { order, positions: p } = layoutGalaxy(
+      planets(n).map((q) => ({ ...q, stars: 10 ** 6 })),
+      7,
+    )
+    for (let i = 0; i < order.length; i++) {
+      const d = Math.hypot(p[3 * i]!, p[3 * i + 2]!)
+      expect(d - R_MAX).toBeGreaterThan(SUN_RADIUS * 1.5) // even the largest planet stays well clear
+      expect(d + R_MAX).toBeLessThanOrEqual(galaxyRadius(n) + 1e-9)
+    }
+  }
+})
+
+test('splitSun takes the profile repository out of the planets, case-insensitively', () => {
+  const ps = [planet(1), { ...planet(2), name: 'Octo' }, planet(3)]
+  const { sun, planets: rest } = splitSun(ps, 'octo')
+  expect(sun?.id).toBe(2)
+  expect(rest.map((p) => p.id)).toEqual([1, 3])
+  expect(splitSun(ps, 'nobody')).toEqual({ sun: null, planets: ps })
+})
+
+test('orbits start at the layout, keep their distance from the sun, and inner ones are faster', () => {
+  const layout = layoutGalaxy(planets(200), 7)
+  const orbits = orbitsOf(layout)
+  const out = new Float32Array(layout.positions.length)
+  orbitPositions(layout, orbits, 0, out)
+  expect(Array.from(out)).toEqual(Array.from(layout.positions))
+  orbitPositions(layout, orbits, 1234.5, out)
+  const p = layout.positions
+  let tilted = 0
+  for (let i = 0; i < 200; i++) {
+    const r = Math.hypot(p[3 * i]!, p[3 * i + 1]!, p[3 * i + 2]!)
+    expect(Math.hypot(out[3 * i]!, out[3 * i + 1]!, out[3 * i + 2]!)).toBeCloseTo(r, 3)
+    if (Math.abs(out[3 * i + 1]!) > 4) tilted++ // higher than the layout ever puts a planet
+  }
+  expect(tilted).toBeGreaterThan(20) // orbits are not all in one plane
+  expect(orbits.speed[0]).toBeGreaterThan(orbits.speed[199]! * 5)
 })

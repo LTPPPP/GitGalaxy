@@ -66,6 +66,23 @@ Ngoài phạm vi v0.1.0: đăng nhập, leaderboard, AI, multiplayer, Space Adve
 
 - [x] Trang chủ phong cách vũ trụ: sao nhấp nháy, tinh vân, đĩa thiên hà thật (từ engine) nghiêng và quay, sao băng, chữ hiện dần; tắt hết khi `prefers-reduced-motion`
 
+## Đã xong: thử với GitHub thật (2026-12-22)
+
+- [x] Chạy SDK thật qua `gh api graphql`: galaxy của `ltpppp` (53 repo) và `vercel` (248 repo, 3 trang) parse đúng
+- [x] Sửa đếm commit theo thời gian: dùng `history(until)` cộng dồn; 53/53 repo khớp tổng commit
+
+## Đã xong: chi tiết repo và đặc điểm hành tinh (2026-12-22)
+
+- [x] Bấm hành tinh: bảng chi tiết tải theo yêu cầu (commit, contributor, star, fork, watcher, issue, PR, release, kích thước, giấy phép, ngày tạo, lần push cuối, ngôn ngữ, topic, biểu đồ commit)
+- [x] Hình ảnh theo dữ liệu: nhiệt độ = lần push cuối, hào quang = star, dải khí = kích thước repo, vành đai = có homepage, tiểu hành tinh = issue mở, moon = fork
+- [x] `/api/repo/[owner]/[name]` (JSON); `SCHEMA_VERSION = 2`
+
+## Đã xong: mặt trời và quỹ đạo (2026-12-22)
+
+- [x] Mặt trời ở tâm = tài khoản; bấm vào thì chọn repo README hồ sơ (repo trùng tên tài khoản) nếu có; repo đó không còn là hành tinh
+- [x] Mỗi hành tinh đi trên quỹ đạo tròn riêng quanh mặt trời, nghiêng tối đa 12 độ, tốc độ theo Kepler (gần thì nhanh); hành tinh tự quay; ánh sáng toả từ mặt trời
+- [x] Đường quỹ đạo; nút "Pause motion"; tự tắt khi hệ thống yêu cầu giảm chuyển động; `GENERATOR_VERSION = 2`
+
 ## Nhiệm vụ kế tiếp
 
 Cần người dùng:
