@@ -14,3 +14,5 @@
 - 2026-12-22 — Sau khi sửa file, trang dev có thể trắng vài giây trong lúc biên dịch lại; chờ rồi chụp lại trước khi kết luận là lỗi.
 - 2026-12-22 — Geometry truyền qua `args` của `<instancedMesh>` mà đổi thì R3F tạo lại mesh, làm mất `raycast` đã ghi đè. Dữ liệu hay đổi (màu) phải ghi vào attribute sẵn có rồi đặt `needsUpdate`, không tạo geometry mới.
 - 2026-12-22 — Lỗi `WebSocket ... /_next/hmr failed` trong console sau khi dừng rồi khởi động lại dev server là của lần tải trang trước, không phải lỗi của app.
+- 2026-12-22 — Vì `order` của layout xếp theo ngày tạo, "thiên hà tại thời điểm T" là một tiền tố của nó: Time Machine chỉ cần đặt `InstancedMesh.count`, không dựng lại gì. Giữ bất biến này khi sửa layout.
+- 2026-12-22 — `ImageResponse` (next/og) nhận `headers` ở tham số thứ hai và ghi đè `Cache-Control` mặc định; font mặc định chỉ có một độ đậm nên `fontWeight: 700` không có tác dụng.

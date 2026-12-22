@@ -7,11 +7,13 @@ import { planetRadius, R_MAX, SPACING, type GalaxyLayout } from '@gitgalaxy/engi
 export function GalaxyMap2D({
   layout,
   colors,
+  visible,
   selectedId,
   onSelect,
 }: {
   layout: GalaxyLayout
   colors: Map<number, string>
+  visible: number
   selectedId: number | null
   onSelect: (id: number | null) => void
 }) {
@@ -23,7 +25,7 @@ export function GalaxyMap2D({
       viewBox={`${-extent} ${-extent} ${2 * extent} ${2 * extent}`}
       onClick={() => onSelect(null)}
     >
-      {order.map((planet, i) => (
+      {order.slice(0, visible).map((planet, i) => (
         <circle
           key={planet.id}
           cx={positions[3 * i]}

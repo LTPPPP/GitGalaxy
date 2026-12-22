@@ -34,6 +34,6 @@ export function demoGalaxy(login: string, count = 300): Galaxy {
     planets,
     totalRepos: count,
     truncated: false,
-    fetchedAt: new Date(0).toISOString(),
+    fetchedAt: '2026-01-01T00:00:00.000Z',
   }
 }

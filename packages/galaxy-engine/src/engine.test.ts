@@ -10,6 +10,7 @@ import {
   oklabToHex,
   pcg3d,
   planetColors,
+  planetsExistingAt,
   planetRadius,
   R_MAX,
   rand01,
@@ -153,4 +154,13 @@ test('planetColors: same language same colour; colour-blind mode uses Okabe-Ito 
   expect(normal.get(5)).toBe('#8b949e')
   const safe = planetColors(ps, 'colorblind')
   expect([safe.get(1), safe.get(3), safe.get(5)]).toEqual([OKABE_ITO[0], OKABE_ITO[1], '#8b949e'])
+})
+
+test('planetsExistingAt counts the prefix of repos created by a moment', () => {
+  const { order } = layoutGalaxy(planets(10), 42)
+  const at = (i: number) => Date.parse(order[i]!.createdAt)
+  expect(planetsExistingAt(order, at(0) - 1)).toBe(0)
+  expect(planetsExistingAt(order, at(0))).toBe(1)
+  expect(planetsExistingAt(order, at(4) + 1)).toBe(5)
+  expect(planetsExistingAt(order, at(9) + 1e9)).toBe(10)
 })

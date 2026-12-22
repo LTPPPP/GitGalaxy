@@ -8,7 +8,14 @@ import { clientIp } from '@/lib/rate-limit'
 type Props = { params: Promise<{ username: string }> }
 
 export async function generateMetadata({ params }: Props) {
-  return { title: `${(await params).username} · GitGalaxy` }
+  const login = (await params).username.toLowerCase()
+  const title = `${login} · GitGalaxy`
+  const image = `/api/og/${encodeURIComponent(login)}`
+  return {
+    title,
+    openGraph: { title, description: 'Every developer has a universe.', images: [{ url: image, width: 1200, height: 630 }] },
+    twitter: { card: 'summary_large_image', title, images: [image] },
+  }
 }
 
 export default async function GalaxyPage({ params }: Props) {

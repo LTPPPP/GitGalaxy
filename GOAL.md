@@ -39,17 +39,26 @@ Ngoài phạm vi v0.1.0: đăng nhập, leaderboard, AI, multiplayer, Space Adve
 - [x] Moon cho forks (thang log, tối đa 8), tĩnh, không bấm được
 - [x] `GalaxyMap2D` (SVG): tự dùng khi không có WebGL2, và có nút chuyển
 
+## Đã xong: Phase 3, đợt một (2026-12-22)
+
+- [x] Time Machine tầng 1: thanh trượt + Play/Pause + biểu đồ số repo theo thời gian; chỉ phát lại ngày tạo repo
+- [x] Ảnh chia sẻ `/api/og/[username]` (1200×630) + thẻ Open Graph / Twitter trên trang galaxy
+
 ## Nhiệm vụ kế tiếp
 
-Còn lại của Phase 2:
+Cần người dùng:
 
 - [ ] Gọi GitHub thật với token (vẫn chưa làm)
-- [ ] Quỹ đạo, `HeroPlanet` LOD khi focus
-- [ ] Test CPU↔GPU cho hash; Playwright smoke; lint `no-restricted-imports` cho `three`
-- [ ] Pan/zoom cho bản đồ 2D
-- [ ] DPR thích ứng (`PerformanceMonitor`) nếu sau này có animation liên tục
+- [ ] Deploy Vercel + Upstash; sau đó kiểm `og:image` ra URL tuyệt đối đúng domain
 
-Phase 3: OG image, RUM, Time Machine tầng 1, property test, benchmark mobile, bật chặn rate limit, deploy.
+Còn lại của Phase 3:
+
+- [ ] RUM (Web Vitals + FPS) — cần chọn nơi nhận số liệu
+- [ ] Bật chặn rate limit (đang chỉ ghi log)
+- [ ] Property test cho engine; benchmark trên mobile thật
+- [ ] Playwright smoke; test CPU↔GPU cho hash; lint `no-restricted-imports` cho `three`
+
+Để sau: quỹ đạo, `HeroPlanet` LOD, pan/zoom bản đồ 2D, DPR thích ứng, Time Machine tầng 2 (lịch sử star).
 
 ## Quy tắc
 

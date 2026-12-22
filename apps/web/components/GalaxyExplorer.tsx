@@ -2,9 +2,10 @@
 
 import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useState } from 'react'
-import { layoutGalaxy, planetColors } from '@gitgalaxy/engine'
+import { layoutGalaxy, planetColors, planetsExistingAt } from '@gitgalaxy/engine'
 import type { Galaxy } from '@gitgalaxy/schema'
 import { GalaxyMap2D } from './GalaxyMap2D'
+import { TimeMachine } from './TimeMachine'
 
 // The only entry point to three.js: it loads after the page is readable, never before.
 const GalaxyCanvas = dynamic(() => import('@/scene/GalaxyCanvas'), { ssr: false })
@@ -25,8 +26,15 @@ export function GalaxyExplorer({ galaxy }: { galaxy: Galaxy }) {
     [galaxy, colorBlind],
   )
   const layout = useMemo(() => layoutGalaxy(galaxy.planets, galaxy.owner.id), [galaxy])
+  // Time machine. null = now. Only repo creation dates are replayed: GitHub has no record
+  // of how many stars a repo had in the past, so sizes always show today's stars.
+  const [time, setTime] = useState<number | null>(null)
+  const visible = time === null ? layout.order.length : planetsExistingAt(layout.order, time)
+  const existing = useMemo(() => new Set(layout.order.slice(0, visible).map((p) => p.id)), [layout, visible])
   const byStars = useMemo(() => [...galaxy.planets].sort((a, b) => b.stars - a.stars), [galaxy])
-  const selected = galaxy.planets.find((p) => p.id === selectedId)
+  const listed = byStars.filter((p) => existing.has(p.id))
+  const shownId = selectedId !== null && existing.has(selectedId) ? selectedId : null
+  const selected = galaxy.planets.find((p) => p.id === shownId)
 
   const stars = galaxy.planets.reduce((sum, p) => sum + p.stars, 0)
   const languages = useMemo(() => {
@@ -40,14 +48,21 @@ export function GalaxyExplorer({ galaxy }: { galaxy: Galaxy }) {
     <>
       <div className="canvas" aria-hidden="true">
         {webgl === false || flat ? (
-          <GalaxyMap2D layout={layout} colors={colors} selectedId={selectedId} onSelect={setSelectedId} />
+          <GalaxyMap2D
+            layout={layout}
+            colors={colors}
+            visible={visible}
+            selectedId={shownId}
+            onSelect={setSelectedId}
+          />
         ) : (
           webgl && (
             <GalaxyCanvas
               layout={layout}
               colors={colors}
+              visible={visible}
               ownerId={owner.id}
-              selectedId={selectedId}
+              selectedId={shownId}
               onSelect={setSelectedId}
             />
           )
@@ -74,6 +89,8 @@ export function GalaxyExplorer({ galaxy }: { galaxy: Galaxy }) {
           </button>
         </div>
 
+        <TimeMachine order={layout.order} end={Date.parse(galaxy.fetchedAt)} time={time} onChange={setTime} />
+
         <section aria-live="polite" className="selected">
           {selected ? (
             <>
@@ -93,9 +110,9 @@ export function GalaxyExplorer({ galaxy }: { galaxy: Galaxy }) {
         </section>
 
         <ul>
-          {(showAll ? byStars : byStars.slice(0, VISIBLE)).map((p) => (
+          {(showAll ? listed : listed.slice(0, VISIBLE)).map((p) => (
             <li key={p.id}>
-              <button type="button" aria-pressed={p.id === selectedId} onClick={() => setSelectedId(p.id)}>
+              <button type="button" aria-pressed={p.id === shownId} onClick={() => setSelectedId(p.id)}>
                 <span className="dot" style={{ background: colors.get(p.id) }} />
                 <span className="name">{p.name}</span>
                 <span className="stars">★ {number.format(p.stars)}</span>
@@ -103,9 +120,9 @@ export function GalaxyExplorer({ galaxy }: { galaxy: Galaxy }) {
             </li>
           ))}
         </ul>
-        {!showAll && byStars.length > VISIBLE && (
+        {!showAll && listed.length > VISIBLE && (
           <button type="button" className="more" onClick={() => setShowAll(true)}>
-            Show all {number.format(byStars.length)}
+            Show all {number.format(listed.length)}
           </button>
         )}
       </main>

@@ -35,13 +35,16 @@ interface Focus {
 function Planets({
   layout,
   colors,
+  visible,
   onSelect,
 }: {
   layout: GalaxyLayout
   colors: Map<number, string>
+  visible: number
   onSelect: (id: number) => void
 }) {
   const ref = useRef<THREE.InstancedMesh>(null)
+  const visibleRef = useRef(visible)
   const invalidate = useThree((s) => s.invalidate)
   const { order, positions } = layout
   const count = order.length
@@ -86,7 +89,7 @@ function Planets({
     // One ray-sphere test per planet instead of the default per-triangle raycast.
     mesh.raycast = (raycaster, hits) => {
       const { origin: o, direction: d } = raycaster.ray
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < visibleRef.current; i++) {
         const distance = raySphere(
           o.x, o.y, o.z, d.x, d.y, d.z,
           positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!,
@@ -98,6 +101,13 @@ function Planets({
     }
     invalidate()
   }, [order, positions, count, invalidate])
+
+  // Time machine: the order is oldest first, so "the galaxy back then" is the first N instances.
+  useLayoutEffect(() => {
+    visibleRef.current = visible
+    ref.current!.count = visible
+    invalidate()
+  }, [visible, count, invalidate])
 
   return (
     <instancedMesh
@@ -116,7 +126,7 @@ function Planets({
 }
 
 /** Forks as moons. Static, decorative and not pickable; the fork count itself is in the panel. */
-function Moons({ layout }: { layout: GalaxyLayout }) {
+function Moons({ layout, visible }: { layout: GalaxyLayout; visible: number }) {
   const ref = useRef<THREE.InstancedMesh>(null)
   const invalidate = useThree((s) => s.invalidate)
   const { order, positions } = layout
@@ -164,6 +174,14 @@ function Moons({ layout }: { layout: GalaxyLayout }) {
     mesh.instanceMatrix.needsUpdate = true
     invalidate()
   }, [order, positions, count, invalidate])
+
+  useLayoutEffect(() => {
+    if (!ref.current) return
+    let moons = 0
+    for (let i = 0; i < visible; i++) moons += moonCount(order[i]!.forks)
+    ref.current.count = moons
+    invalidate()
+  }, [order, visible, count, invalidate])
 
   if (count === 0) return null
   return <instancedMesh ref={ref} args={[geometry, material, count]} frustumCulled={false} />
@@ -275,12 +293,15 @@ function CameraRig({ focus, galaxyRadius }: { focus: Focus | null; galaxyRadius:
 export default function GalaxyCanvas({
   layout,
   colors,
+  visible,
   ownerId,
   selectedId,
   onSelect,
 }: {
   layout: GalaxyLayout
   colors: Map<number, string>
+  /** Number of planets, oldest first, that exist at the time machine's current moment. */
+  visible: number
   ownerId: number
   selectedId: number | null
   onSelect: (id: number | null) => void
@@ -298,8 +319,8 @@ export default function GalaxyCanvas({
     <Canvas frameloop="demand" flat dpr={[1, 2]} camera={{ fov: FOV }} onPointerMissed={() => onSelect(null)}>
       <color attach="background" args={['#05060f']} />
       <Starfield ownerId={ownerId} radius={galaxyRadius} />
-      <Planets layout={layout} colors={colors} onSelect={onSelect} />
-      <Moons layout={layout} />
+      <Planets layout={layout} colors={colors} visible={visible} onSelect={onSelect} />
+      <Moons layout={layout} visible={visible} />
       {focus && (
         <mesh position={[focus.x, focus.y, focus.z]} scale={focus.radius * 1.25}>
           <sphereGeometry args={[1, 32, 16]} />

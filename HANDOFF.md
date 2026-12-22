@@ -4,10 +4,19 @@ Cập nhật: 2026-12-22
 
 ## Trạng thái
 
-- Phase 1 và phần lõi Phase 2 đã ở `origin/main` (CI pass). Đợt hai của Phase 2 (màu, moon, bản đồ 2D) đã dựng xong, **chưa commit**.
-- `pnpm test` (27 test), `pnpm typecheck`, `pnpm build` đều pass.
-- Đã xem thử trong trình duyệt với dữ liệu demo: moon hiện quanh hành tinh, nút bảng màu mù màu đổi màu cả scene lẫn danh sách, nút 2D map hiện bản đồ SVG có viền cho hành tinh đang chọn.
-- **Chưa gọi GitHub thật lần nào.** Chưa thử trên thiết bị mobile thật, Safari hay Firefox. Chưa đo FPS. Nhánh "không có WebGL2" chưa được thử thật (chỉ thử qua nút 2D map).
+- Phase 1 và Phase 2 đã ở `origin/main` (CI pass). Đợt một của Phase 3 (Time Machine, ảnh chia sẻ) đã dựng xong, **chưa commit**.
+- `pnpm test` (28 test), `pnpm typecheck`, `pnpm build` đều pass.
+- Đã xem thử trong trình duyệt với dữ liệu demo: Play chạy từ repo đầu tiên tới hiện tại rồi tự dừng, kéo thanh trượt thì scene 3D, bản đồ 2D và danh sách cùng thu lại; `/api/og/demo` trả PNG 1200×630 có `Cache-Control` đúng; trang galaxy có đủ thẻ `og:` và `twitter:`.
+- **Chưa gọi GitHub thật lần nào.** Chưa deploy. Chưa thử trên thiết bị mobile thật, Safari hay Firefox. Chưa đo FPS. Chưa dán link vào một mạng xã hội nào để xem preview thật.
+
+## Phase 3 đợt một thêm gì
+
+- `layout.ts` — `planetsExistingAt(order, time)`: tìm nhị phân số hành tinh đã tồn tại.
+- `components/TimeMachine.tsx` — thanh trượt theo ngày, Play 12 giây, biểu đồ bậc thang. `time === null` nghĩa là hiện tại.
+- `GalaxyCanvas` / `GalaxyMap2D` nhận `visible`; `Planets` và `Moons` chỉ đặt `mesh.count`.
+- `app/api/og/[username]/route.tsx` — vẽ thiên hà nhìn từ trên bằng SVG trong `ImageResponse`; CDN giữ 1 ngày.
+- `generateMetadata` của trang galaxy thêm `openGraph` và `twitter`. Chưa đặt `metadataBase`: ở local URL ảnh là `http://localhost:3947/...`; sau khi deploy phải kiểm nó ra đúng domain.
+- Giới hạn đã biết: Time Machine chỉ phát lại ngày tạo repo, kích thước luôn theo số star hôm nay (GitHub không cho lịch sử star rẻ); repo đã xoá không xuất hiện.
 
 ## Đợt hai thêm gì
 
@@ -65,6 +74,6 @@ pnpm dev
 
 ## Bước tiếp theo
 
-1. Commit và đẩy đợt hai của Phase 2.
+1. Commit và đẩy đợt một của Phase 3.
 2. Điền `GITHUB_TOKEN`, mở `/galaxy/<login>` cho một user và một organization, sửa query nếu GitHub báo lỗi.
-3. Làm phần còn lại của Phase 2 theo GOAL.md.
+3. Deploy Vercel + Upstash, rồi làm phần còn lại của Phase 3 theo GOAL.md.

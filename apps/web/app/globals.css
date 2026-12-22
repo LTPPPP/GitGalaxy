@@ -40,9 +40,15 @@ button, input { font: inherit; color: inherit; }
 .toggles { display: flex; gap: 8px; margin-bottom: 12px; }
 .toggles button { margin: 0; padding: 4px 10px; font-size: 13px; }
 .toggles button[aria-pressed='true'] { background: rgb(138 180 255 / 0.25); border-color: var(--accent); }
+.time { margin-bottom: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.time-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.time-head button { margin: 0; padding: 2px 10px; font-size: 13px; }
+.time svg { display: block; width: 100%; height: 36px; margin-top: 8px; }
+.time input { display: block; width: 100%; margin: 4px 0 0; accent-color: var(--accent); }
+.time p { margin: 6px 0 0; font-size: 13px; }
 .map2d { width: 100%; height: 100%; display: block; }
 .map2d circle { cursor: pointer; }
-.more, .toggles button, .message button {
+.more, .toggles button, .time-head button, .message button {
   margin-top: 12px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px;
   background: rgb(255 255 255 / 0.06); cursor: pointer;
 }

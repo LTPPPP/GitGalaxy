@@ -31,3 +31,18 @@ export function layoutGalaxy(planets: readonly Planet[], ownerId: number): Galax
   })
   return { order, positions }
 }
+
+/**
+ * How many planets of a layout's `order` existed at `time` (epoch ms). Because the order
+ * is oldest first, the galaxy at any past moment is simply a prefix of it.
+ */
+export function planetsExistingAt(order: readonly Planet[], time: number): number {
+  let lo = 0
+  let hi = order.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (Date.parse(order[mid]!.createdAt) <= time) lo = mid + 1
+    else hi = mid
+  }
+  return lo
+}
