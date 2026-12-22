@@ -80,7 +80,8 @@ Ngoài phạm vi v0.1.0: đăng nhập, leaderboard, AI, multiplayer, Space Adve
 ## Đã xong: mặt trời và quỹ đạo (2026-12-22)
 
 - [x] Mặt trời ở tâm = tài khoản; bấm vào thì chọn repo README hồ sơ (repo trùng tên tài khoản) nếu có; repo đó không còn là hành tinh
-- [x] Mỗi hành tinh đi trên quỹ đạo tròn riêng quanh mặt trời, nghiêng tối đa 12 độ, tốc độ theo Kepler (gần thì nhanh); hành tinh tự quay; ánh sáng toả từ mặt trời
+- [x] Mỗi hành tinh đi trên quỹ đạo tròn riêng quanh mặt trời, nghiêng bất kỳ tới thẳng đứng (ngang, xéo, dọc), tốc độ theo tốc độ phát triển của repo (kB mỗi ngày kể từ khi tạo, thang log); hành tinh tự quay; ánh sáng toả từ mặt trời
+- [x] Nút "Full screen": ẩn bảng, thiên hà chiếm cả màn hình, "Show panel" hoặc Esc để quay lại
 - [x] Đường quỹ đạo; nút "Pause motion"; tự tắt khi hệ thống yêu cầu giảm chuyển động; `GENERATOR_VERSION = 2`
 
 ## Nhiệm vụ kế tiếp

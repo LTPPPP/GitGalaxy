@@ -621,8 +621,8 @@ export default function GalaxyCanvas({
 }) {
   const galaxyRadius = radiusOf(layout.order.length)
   const orbit = useMemo<Orbit>(
-    () => ({ live: layout.positions.slice(), orbits: orbitsOf(layout), seconds: 0 }),
-    [layout],
+    () => ({ live: layout.positions.slice(), orbits: orbitsOf(layout, now), seconds: 0 }),
+    [layout, now],
   )
   const { live } = orbit
   // Read once when the selection changes: orbits stand still for as long as something is selected.

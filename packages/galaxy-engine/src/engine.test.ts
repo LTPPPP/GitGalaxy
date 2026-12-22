@@ -7,6 +7,7 @@ import {
   asteroidCount,
   galaxyRadius,
   orbitPositions,
+  planetPace,
   orbitsOf,
   splitSun,
   SUN_RADIUS,
@@ -269,20 +270,28 @@ test('splitSun takes the profile repository out of the planets, case-insensitive
   expect(splitSun(ps, 'nobody')).toEqual({ sun: null, planets: ps })
 })
 
-test('orbits start at the layout, keep their distance from the sun, and inner ones are faster', () => {
-  const layout = layoutGalaxy(planets(200), 7)
-  const orbits = orbitsOf(layout)
+test('orbits start at the layout, keep their distance from the sun, and faster-growing repositories go faster', () => {
+  const now = Date.parse('2030-01-01T00:00:00Z')
+  const base = planets(200)
+  const layout = layoutGalaxy(
+    base.map((p, i) => ({ ...p, sizeKb: i === 0 ? 0 : i === 1 ? 10 ** 7 : 500 })),
+    7,
+  )
+  const orbits = orbitsOf(layout, now)
   const out = new Float32Array(layout.positions.length)
   orbitPositions(layout, orbits, 0, out)
   expect(Array.from(out)).toEqual(Array.from(layout.positions))
-  orbitPositions(layout, orbits, 1234.5, out)
+  // A quarter turn for the 500 kB planets: where a tilted orbit is furthest from the layout's plane.
+  orbitPositions(layout, orbits, Math.PI / 2 / orbits.speed[5]!, out)
   const p = layout.positions
   let tilted = 0
-  for (let i = 0; i < 200; i++) {
+  layout.order.forEach((planet, i) => {
     const r = Math.hypot(p[3 * i]!, p[3 * i + 1]!, p[3 * i + 2]!)
     expect(Math.hypot(out[3 * i]!, out[3 * i + 1]!, out[3 * i + 2]!)).toBeCloseTo(r, 3)
     if (Math.abs(out[3 * i + 1]!) > 4) tilted++ // higher than the layout ever puts a planet
-  }
-  expect(tilted).toBeGreaterThan(20) // orbits are not all in one plane
-  expect(orbits.speed[0]).toBeGreaterThan(orbits.speed[199]! * 5)
+    if (planet.sizeKb === 0) expect(orbits.speed[i]).toBeCloseTo(0.015, 5) // no growth: slowest
+    if (planet.sizeKb === 10 ** 7) expect(orbits.speed[i]).toBeCloseTo(0.16, 5) // capped: fastest
+  })
+  expect(tilted).toBeGreaterThan(100) // orbits lean every way, not all in one plane
+  expect(planetPace(3650, '2020-01-01T00:00:00Z', Date.parse('2030-01-01T00:00:00Z'))).toBeCloseTo(Math.log10(2) / 2, 2)
 })

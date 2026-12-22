@@ -47,6 +47,21 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
   const shownId = selectedId !== null && existing.has(selectedId) ? selectedId : null
   const selected = galaxy.planets.find((p) => p.id === shownId)
 
+  // Immersive view: no panel, the galaxy on the whole screen (and real fullscreen where allowed).
+  const [immersive, setImmersive] = useState(false)
+  const setFull = (on: boolean) => {
+    setImmersive(on)
+    // Best effort: iPhone Safari has no fullscreen for pages; the panel still goes away there.
+    if (on) document.documentElement.requestFullscreen?.().catch(() => {})
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  }
+  useEffect(() => {
+    // Leaving fullscreen with Esc brings the panel back.
+    const sync = () => document.fullscreenElement || setImmersive(false)
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+
   const stars = galaxy.planets.reduce((sum, p) => sum + p.stars, 0)
   const languages = useMemo(() => {
     const counts = new Map<string, number>()
@@ -57,7 +72,12 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
 
   return (
     <>
-      <div className="canvas" aria-hidden="true">
+      {immersive && (
+        <button type="button" className="show-ui" onClick={() => setFull(false)}>
+          Show panel
+        </button>
+      )}
+      <div className={immersive ? 'canvas full' : 'canvas'} aria-hidden="true">
         {webgl === false || flat ? (
           <GalaxyMap2D
             layout={layout}
@@ -85,7 +105,7 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
       </div>
 
       {/* The same galaxy as real HTML: readable before the 3D loads, by screen readers, and without WebGL. */}
-      <main className="outline">
+      <main className="outline" hidden={immersive}>
         <h1>{owner.name ?? owner.login}</h1>
         <p>
           {number.format(galaxy.totalRepos)} public repositories, {number.format(stars)} stars
@@ -101,6 +121,9 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
           )}
           <button type="button" aria-pressed={colorBlind} onClick={() => setColorBlind(!colorBlind)}>
             Colour-blind palette
+          </button>
+          <button type="button" onClick={() => setFull(true)}>
+            Full screen
           </button>
           {webgl !== false && !flat && (
             <button type="button" aria-pressed={!animate} onClick={() => setAnimate(!animate)}>
@@ -148,6 +171,8 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
           <dl className="legend">
             <dt>Sun</dt>
             <dd>the account; its profile README repository, if it has one</dd>
+            <dt>Orbit speed</dt>
+            <dd>how fast the repository has grown (size per day since it was created)</dd>
             <dt>Size</dt>
             <dd>stars</dd>
             <dt>Colour</dt>

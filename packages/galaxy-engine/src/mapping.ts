@@ -38,3 +38,13 @@ export const MAX_ASTEROIDS = 24
 export function asteroidCount(openIssues: number): number {
   return Math.min(MAX_ASTEROIDS, Math.round(3 * Math.log2(1 + Math.max(0, openIssues))))
 }
+
+/**
+ * How fast a repository has grown, 0..1: kilobytes added per day of its life, on a log
+ * scale (100 kB a day or more = 1). The galaxy query has no commit counts, so size per
+ * day is the measure. Drives how fast the planet travels along its orbit.
+ */
+export function planetPace(sizeKb: number, createdAt: string, now: number): number {
+  const days = Math.max(1, (now - Date.parse(createdAt)) / 86_400_000)
+  return clamp01(Math.log10(1 + sizeKb / days) / 2)
+}

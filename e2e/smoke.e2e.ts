@@ -13,6 +13,11 @@ test('username -> galaxy -> pick a repository -> travel back in time', async ({ 
 
   await page.getByRole('button', { name: /^demo-repo-/ }).first().click()
   await expect(page.getByRole('link', { name: 'Open on GitHub' })).toBeVisible()
+  // The panel can be hidden to see only the galaxy, and brought back.
+  await page.getByRole('button', { name: 'Full screen' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toBeHidden()
+  await page.getByRole('button', { name: 'Show panel' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   // Details load on demand for the selected repository.
   await expect(page.getByText('Contributors')).toBeVisible()
   await expect(page.getByRole('img', { name: /Commit timeline of/ })).toBeVisible()
@@ -20,7 +25,7 @@ test('username -> galaxy -> pick a repository -> travel back in time', async ({ 
   const repos = page.getByRole('button', { name: /^demo-repo-/ })
   const all = await repos.count()
   await page.getByLabel('Time machine').fill(String(Date.UTC(2012, 0, 1)))
-  await expect(page.getByText(/of 300 repositories existed/)).toBeVisible()
+  await expect(page.getByText(/of 299 repositories existed/)).toBeVisible() // 300 minus the profile repository: the sun
   expect(await repos.count()).toBeLessThan(all)
 })
 

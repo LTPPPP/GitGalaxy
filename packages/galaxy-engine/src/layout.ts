@@ -1,5 +1,5 @@
 import type { Planet } from '@gitgalaxy/schema'
-import { R_MAX } from './mapping'
+import { planetPace, R_MAX } from './mapping'
 import { Channel, rand01, seedFromId } from './seed'
 
 const GOLDEN_ANGLE = 2.39996323
@@ -75,20 +75,20 @@ export interface Orbits {
   speed: Float32Array
 }
 
-const INNER_SPEED = 0.12 // rad/s on the innermost orbit: one turn in about 50 seconds
-const MAX_TILT = 0.42 // orbits lean up to 12 degrees either way
+const MIN_SPEED = 0.015 // rad/s for a repository that barely grows: one turn in about 7 minutes
+const MAX_SPEED = 0.16 // rad/s for the fastest-growing ones: one turn in about 40 seconds
+const MAX_TILT = Math.PI / 2 // any lean up to vertical, either way: flat, diagonal and pole-over-pole orbits
 
 /**
  * A circular orbit around the sun for every planet, starting from its layout position
- * (so at time 0 the galaxy is exactly the layout). Each orbit has its own tilt, and
- * inner planets go round faster, as Kepler's third law has it: speed ~ radius^-1.5.
+ * (so at time 0 the galaxy is exactly the layout). Each orbit has its own tilt, and a
+ * planet's speed follows how fast its repository has grown (see planetPace).
  * shortcut: planets on neighbouring orbits pass through each other in dense galaxies,
  * upgrade to spaced orbital shells if that becomes distracting.
  */
-export function orbitsOf({ order, positions }: GalaxyLayout): Orbits {
+export function orbitsOf({ order, positions }: GalaxyLayout, now: number): Orbits {
   const v = new Float32Array(positions.length)
   const speed = new Float32Array(order.length)
-  const inner = SPACING * Math.sqrt(SUN_SLOTS + 0.5)
   order.forEach((planet, i) => {
     const x = positions[3 * i]!
     const y = positions[3 * i + 1]!
@@ -112,7 +112,7 @@ export function orbitsOf({ order, positions }: GalaxyLayout): Orbits {
     v[3 * i] = ny * z - nz * y
     v[3 * i + 1] = nz * x - nx * z
     v[3 * i + 2] = nx * y - ny * x
-    speed[i] = INNER_SPEED * (inner / r) ** 1.5
+    speed[i] = MIN_SPEED + (MAX_SPEED - MIN_SPEED) * planetPace(planet.sizeKb, planet.createdAt, now)
   })
   return { v, speed }
 }

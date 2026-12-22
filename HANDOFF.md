@@ -4,7 +4,7 @@ Cập nhật: 2026-12-22
 
 ## Trạng thái
 
-- `origin/main` ở `dd90707`, CI xanh. **Chưa commit:** bản sửa đếm commit (`history(until)` cộng dồn), chi tiết repo và đặc điểm hành tinh.
+- `origin/main` ở `781cb71` (chi tiết repo, đặc điểm hành tinh, mặt trời, quỹ đạo, sửa timeout e2e). `d67b27f` đỏ trên CI vì lần biên dịch trang đầu tiên vượt 5 giây trước khi redirect. **Chưa commit:** quỹ đạo nghiêng đủ hướng và chế độ toàn màn hình.
 - Ở local: `pnpm test` (35 test), `pnpm typecheck`, `pnpm build` pass (38 unit test); e2e 2/3 pass ở local, xem mục "Mặt trời và quỹ đạo".
 - Bản deploy `https://gitgalaxy-five.vercel.app` **đã chạy với dữ liệu thật** (người dùng gửi ảnh `/galaxy/ltpppp`: 53 repo). Tôi chưa tự kiểm lại `/api/health` sau đó, nên chưa biết Upstash đã nối chưa.
 - SDK mới đã chạy với GitHub thật qua `gh`: galaxy `ltpppp` 2,5 giây, `vercel` 6,8 giây, `microsoft` (1000 repo, 10 trang) 28 giây; chi tiết `Brainify`, `LTPPPP`, `vercel/next.js` đúng (contributor 3, 1, 4210).
@@ -22,6 +22,8 @@ Cập nhật: 2026-12-22
 
 - `packages/galaxy-engine/src/layout.ts` — `SUN_RADIUS`, `galaxyRadius`, `splitSun`, `orbitsOf`, `orbitPositions` (hàm thuần, có test). Layout chừa 4 ô trong cùng của xoắn ốc cho mặt trời.
 - `scene/GalaxyCanvas.tsx` — `Motion` (đồng hồ), `useFollow` (instance đi theo hành tinh), `Sun`, `Orbits`. Quỹ đạo dừng khi đang chọn một hành tinh để camera bay tới mục tiêu đứng yên.
+- Quỹ đạo nghiêng tới 90 độ theo cả hai chiều nên thiên hà đang chạy là một khối cầu, không còn là đĩa. `GalaxyExplorer` có chế độ `immersive` (nút "Full screen"); iPhone Safari không có fullscreen cho trang, ở đó chỉ ẩn bảng.
+- Tốc độ quỹ đạo = `planetPace` (kB mỗi ngày tuổi của repo); query galaxy không có số commit nên chưa dùng commit mỗi ngày.
 - Ảnh tĩnh (thẻ SVG, ảnh chia sẻ, bản đồ 2D, landing) vẽ thiên hà ở thời điểm 0 và có chấm mặt trời.
 - Giới hạn: hành tinh ở quỹ đạo kề nhau đi xuyên qua nhau trong thiên hà đông; trên 300 hành tinh chỉ vẽ 12 vòng dẫn phẳng; chưa đo FPS; khi có chuyển động canvas vẽ liên tục (tốn pin hơn).
 - Ở local, e2e test 2 fail vì dev server (không phải do tôi khởi động) còn cache galaxy `demo` cũ; với username chưa cache (`sunny`) thẻ có đúng 300 hình tròn. CI chạy server mới nên không gặp.
