@@ -5,7 +5,8 @@ test('username -> galaxy -> pick a repository -> travel back in time', async ({ 
   await page.getByLabel('GitHub username').fill('Demo')
   await page.getByRole('button', { name: 'Explore' }).click()
 
-  await expect(page).toHaveURL(/\/galaxy\/demo$/) // lowercased
+  // The first visit compiles the page in dev mode, which can take longer than the default 5 s on CI.
+  await expect(page).toHaveURL(/\/galaxy\/demo$/, { timeout: 30_000 }) // lowercased
   await expect(page.getByRole('heading', { level: 1 })).toContainText('demo')
   // 3D canvas, or the SVG map when the browser has no WebGL2: either way something is drawn.
   await expect(page.locator('.canvas canvas, .canvas svg').first()).toBeVisible()
