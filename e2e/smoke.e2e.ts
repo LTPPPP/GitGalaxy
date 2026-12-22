@@ -25,4 +25,11 @@ test('share image and bad usernames', async ({ request }) => {
   expect(image.status()).toBe(200)
   expect(image.headers()['content-type']).toBe('image/png')
   expect((await request.get('/api/galaxy/-bad-')).status()).toBe(400)
+
+  const card = await request.get('/api/card/demo')
+  expect(card.status()).toBe(200)
+  expect(card.headers()['content-type']).toContain('image/svg+xml')
+  const svg = await card.text()
+  expect(svg.match(/<circle /g)).toHaveLength(300)
+  expect(svg).not.toContain('<script')
 })

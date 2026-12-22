@@ -51,12 +51,17 @@ Ngoài phạm vi v0.1.0: đăng nhập, leaderboard, AI, multiplayer, Space Adve
 - [x] Playwright smoke (`pnpm e2e`), chạy trong CI bằng dữ liệu demo
 - [x] CI dùng action bản mới (checkout v7, setup-node v7, pnpm/action-setup v6)
 
+## Đã xong: thẻ README (2026-12-22)
+
+- [x] `/api/card/[username]`: ảnh SVG 480×200 vẽ thiên hà, nhúng được vào README
+- [x] Trang galaxy có mục "Add this galaxy to a README" với đoạn Markdown để chép
+
 ## Nhiệm vụ kế tiếp
 
 Cần người dùng:
 
 - [ ] Gọi GitHub thật với token (vẫn chưa làm)
-- [ ] Deploy Vercel + Upstash; sau đó kiểm `og:image` ra URL tuyệt đối đúng domain và thử rate limit thật
+- [ ] Deploy Vercel + Upstash (thẻ README chỉ dùng được sau bước này); sau đó kiểm thẻ hiện đúng trong một README thật, và `og:image` ra URL tuyệt đối đúng domain và thử rate limit thật
 - [ ] Chọn nơi nhận số liệu RUM (Web Vitals + FPS)
 
 Còn lại:

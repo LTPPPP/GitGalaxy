@@ -182,12 +182,14 @@ test('property: adding a newer repo never moves an existing planet, and no two p
     const after = layoutGalaxy([newer, ...galaxy], run)
     expect(after.positions.slice(0, before.positions.length)).toEqual(before.positions)
 
+    // Count in plain code and assert once: an expect() per pair is a million calls and times out in CI.
     const { order, positions: p } = before
+    const radii = order.map((q) => planetRadius(q.stars))
+    let overlaps = 0
     for (let i = 0; i < order.length; i++)
-      for (let j = i + 1; j < order.length; j++) {
-        const gap = Math.hypot(p[3 * i]! - p[3 * j]!, p[3 * i + 2]! - p[3 * j + 2]!)
-        expect(gap).toBeGreaterThan(planetRadius(order[i]!.stars) + planetRadius(order[j]!.stars))
-      }
+      for (let j = i + 1; j < order.length; j++)
+        if (Math.hypot(p[3 * i]! - p[3 * j]!, p[3 * i + 2]! - p[3 * j + 2]!) <= radii[i]! + radii[j]!) overlaps++
+    expect(overlaps).toBe(0)
   }
 })
 

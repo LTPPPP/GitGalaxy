@@ -43,5 +43,8 @@ export default async function GalaxyPage({ params }: Props) {
     )
   }
   if (!galaxy) notFound()
-  return <GalaxyExplorer galaxy={galaxy} />
+  // The README snippet needs absolute URLs: GitHub fetches the card from outside.
+  const h = await headers()
+  const origin = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`
+  return <GalaxyExplorer galaxy={galaxy} origin={origin} />
 }

@@ -18,3 +18,6 @@
 - 2026-12-22 — `ImageResponse` (next/og) nhận `headers` ở tham số thứ hai và ghi đè `Cache-Control` mặc định; font mặc định chỉ có một độ đậm nên `fontWeight: 700` không có tác dụng.
 - 2026-12-22 — File Playwright đặt tên `*.e2e.ts`, không phải `*.spec.ts`: Vitest mặc định nhặt mọi `*.spec.ts` và `*.test.ts` trong repo.
 - 2026-12-22 — Tải trình duyệt của Playwright và `pnpm add` cần chạy ngoài sandbox (mạng + ghi ngoài thư mục dự án).
+- 2026-12-22 — Không gọi `expect()` trong vòng lặp lồng nhau: hơn một triệu lần gọi chạy 1,5 giây ở máy này nhưng quá 5 giây trên runner của GitHub và làm CI đỏ. Đếm bằng code thường rồi assert một lần (25 ms).
+- 2026-12-22 — "Pass ở local" chưa đủ cho test nặng: xem thời gian từng test trước khi push.
+- 2026-12-22 — README trên GitHub chỉ hiện ảnh (không iframe, không script) và tải ảnh qua proxy từ bên ngoài, nên thứ nhúng được là một endpoint ảnh có URL public.

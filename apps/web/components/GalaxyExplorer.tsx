@@ -13,7 +13,7 @@ const GalaxyCanvas = dynamic(() => import('@/scene/GalaxyCanvas'), { ssr: false 
 const VISIBLE = 100
 const number = new Intl.NumberFormat('en')
 
-export function GalaxyExplorer({ galaxy }: { galaxy: Galaxy }) {
+export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: string }) {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [showAll, setShowAll] = useState(false)
   const [colorBlind, setColorBlind] = useState(false)
@@ -120,6 +120,18 @@ export function GalaxyExplorer({ galaxy }: { galaxy: Galaxy }) {
             </li>
           ))}
         </ul>
+        <details className="embed">
+          <summary>Add this galaxy to a README</summary>
+          <p>Paste this Markdown into any README. It shows a card that links here.</p>
+          <textarea
+            readOnly
+            rows={4}
+            aria-label="Markdown for a README"
+            onFocus={(e) => e.target.select()}
+            value={`[![GitGalaxy of ${owner.login}](${origin}/api/card/${owner.login})](${origin}/galaxy/${owner.login})`}
+          />
+        </details>
+
         {!showAll && listed.length > VISIBLE && (
           <button type="button" className="more" onClick={() => setShowAll(true)}>
             Show all {number.format(listed.length)}

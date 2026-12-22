@@ -4,11 +4,16 @@ Cập nhật: 2026-12-22
 
 ## Trạng thái
 
-- Phase 1, Phase 2 và đợt một của Phase 3 đã ở `origin/main` (CI pass). Đợt hai của Phase 3 đã dựng xong, **chưa commit**.
-- `pnpm test` (32 test), `pnpm e2e` (2 test), `pnpm typecheck`, `pnpm build` đều pass ở local.
-- **Chưa gọi GitHub thật lần nào.** Chưa deploy. Chưa thử trên thiết bị mobile thật, Safari hay Firefox. Chưa đo FPS.
-- Rate limit chặn thật **chưa được thử**: không có Redis thì limiter bị tắt, nên nhánh 429 chưa chạy lần nào.
-- Bước Playwright và các action bản mới trong CI chưa chạy trên GitHub cho tới khi push.
+- `origin/main` đang ở `16af34f` và **CI đỏ** ở commit đó: property test layout bị timeout 5 giây trên runner. Đã sửa ở local (25 ms), **chưa commit**. Bước Playwright trong CI vì thế chưa chạy lần nào trên GitHub.
+- Thẻ README (`/api/card/[username]`) đã dựng xong, **chưa commit**.
+- Ở local: `pnpm test` (32 test), `pnpm e2e` (2 test), `pnpm typecheck`, `pnpm build` đều pass.
+- **Chưa gọi GitHub thật lần nào.** Chưa deploy, nên thẻ README chưa dùng được ở đâu ngoài máy này. Chưa thử thẻ trong một README thật trên GitHub. Nhánh 429 của rate limit chưa được thử.
+
+## Thẻ README
+
+- `app/api/card/[username]/route.ts` — SVG dựng bằng chuỗi, cùng layout và màu với scene; `Cache-Control` 1 giờ; có CSP để SVG mở trực tiếp không chạy được script.
+- `GalaxyExplorer` nhận `origin` (lấy từ header `host` ở trang) và hiện đoạn Markdown `[![...](<origin>/api/card/<login>)](<origin>/galaxy/<login>)`.
+- Thẻ hiện thiên hà của **một tài khoản** (user hoặc organization), không phải của riêng một repo.
 
 ## Phase 3 đợt hai thêm gì
 
@@ -82,6 +87,6 @@ pnpm dev
 
 ## Bước tiếp theo
 
-1. Commit và đẩy đợt hai của Phase 3, kiểm CI (bước Playwright mới).
+1. Commit và đẩy bản sửa test + thẻ README, kiểm CI xanh lại (bước Playwright mới).
 2. Điền `GITHUB_TOKEN`, mở `/galaxy/<login>` cho một user và một organization, sửa query nếu GitHub báo lỗi.
 3. Deploy Vercel + Upstash, rồi làm phần còn lại của Phase 3 theo GOAL.md.
