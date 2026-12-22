@@ -1,5 +1,7 @@
 {
   "name": "gitgalaxy",
+  "description": "Turn a GitHub account into an interactive 3D galaxy.",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.8.1",

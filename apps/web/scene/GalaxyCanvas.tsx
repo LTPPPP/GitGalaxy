@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { interpolateZoom } from 'd3-interpolate'
 import * as THREE from 'three'
@@ -33,6 +33,8 @@ const MIN_PICK_RADIUS = 1.5 // small planets stay clickable
 const GOLDEN_ANGLE = 2.39996323
 const MOON_COLOR = '#b9bfcc'
 const WHITE = new THREE.Color('#ffffff')
+const BORN_LONG_AGO = -100 // scene seconds: anything not just born is fully grown
+const BIRTH_MS = 1400 // matches the birth animation in the planet shader
 const MAX_ORBIT_LINES = 300 // above this, a few flat guide circles instead of one line per planet
 
 /** Where every planet is right now. `live` is rewritten in place each frame; nothing re-renders. */
@@ -69,6 +71,8 @@ function useFollow(
 }
 
 interface Focus {
+  /** Planet index in layout order; -1 for the sun, which does not move. */
+  index: number
   x: number
   y: number
   z: number
@@ -81,10 +85,12 @@ function Planets({
   visible,
   now,
   live,
+  animate,
   onSelect,
 }: {
   layout: GalaxyLayout
   live: Float32Array
+  animate: boolean
   colors: Map<number, string>
   visible: number
   now: number
@@ -116,6 +122,7 @@ function Planets({
     g.setAttribute('aDead', new THREE.InstancedBufferAttribute(dead, 1))
     g.setAttribute('aHeat', new THREE.InstancedBufferAttribute(heat, 1))
     g.setAttribute('aGas', new THREE.InstancedBufferAttribute(gas, 1))
+    g.setAttribute('aBorn', new THREE.InstancedBufferAttribute(new Float32Array(count).fill(BORN_LONG_AGO), 1))
     return g
   }, [order, count, now])
   const material = useMemo(createPlanetMaterial, [])
@@ -158,10 +165,18 @@ function Planets({
 
   // Time machine: the order is oldest first, so "the galaxy back then" is the first N instances.
   useLayoutEffect(() => {
+    // Planets that just came into existence are born now; a rewind to the very start
+    // (the big bang) gives birth to the first one again.
+    const before = visibleRef.current
+    const born = geometry.getAttribute('aBorn') as THREE.InstancedBufferAttribute
+    if (animate && (visible > before || (visible < before && visible <= 1))) {
+      ;(born.array as Float32Array).fill(TIME.value, visible > before ? before : 0, visible)
+      born.needsUpdate = true
+    }
     visibleRef.current = visible
     ref.current!.count = visible
     invalidate()
-  }, [visible, count, invalidate])
+  }, [geometry, visible, count, animate, invalidate])
 
   return (
     <instancedMesh
@@ -237,6 +252,7 @@ function Satellites({
     // Heat 0.5 = neither frost nor glow; gas 0 = rock.
     g.setAttribute('aHeat', new THREE.InstancedBufferAttribute(new Float32Array(count).fill(0.5), 1))
     g.setAttribute('aGas', new THREE.InstancedBufferAttribute(new Float32Array(count), 1))
+    g.setAttribute('aBorn', new THREE.InstancedBufferAttribute(new Float32Array(count).fill(BORN_LONG_AGO), 1))
     return g
   }, [count, detail])
   const material = useMemo(createPlanetMaterial, [])
@@ -475,16 +491,90 @@ function Orbits({ layout, orbit, visible }: { layout: GalaxyLayout; orbit: Orbit
 }
 
 /**
- * Advances the clocks: planets always spin, and they travel along their orbits unless
- * something is selected (so the camera and the selection stay on a still target).
+ * Follows `value` but `ms` late (decreases are immediate): moons, rings, asteroids and
+ * auras join once their planet has arrived on its orbit.
+ */
+function useLate(value: number, ms: number): number {
+  const [late, setLate] = useState(value)
+  useEffect(() => {
+    // Deliberately never cancelled: during playback every step must arrive, in order.
+    setTimeout(() => setLate(value), ms)
+  }, [value, ms])
+  return Math.min(late, value)
+}
+
+const BANG_MS = 2400
+
+/** The big bang: a flash, a shockwave ring and a burst of sparks from the centre. Plays once. */
+function BigBang({ radius }: { radius: number }) {
+  const flash = useRef<THREE.Mesh>(null)
+  const ring = useRef<THREE.Mesh>(null)
+  const sparks = useRef<THREE.Points>(null)
+  const start = useRef<number | null>(null)
+  const [done, setDone] = useState(false)
+  const glow = useMemo(() => createGlowMaterial('#fff1d0'), [])
+  const sparkGeometry = useMemo(() => {
+    const points = new Float32Array(900 * 3)
+    const v = new THREE.Vector3()
+    for (let i = 0; i < 900; i++) v.randomDirection().multiplyScalar(0.25 + 0.75 * Math.random()).toArray(points, 3 * i)
+    return new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(points, 3))
+  }, [])
+
+  useFrame(() => {
+    const now = performance.now()
+    start.current ??= now
+    const t = Math.min(1, (now - start.current) / BANG_MS)
+    const out = 1 - (1 - t) ** 3 // fast at first, then coasting
+    const fade = (1 - t) ** 2
+    flash.current?.scale.setScalar(Math.max(0.01, radius * 1.2 * out))
+    ;(glow.uniforms.uColor!.value as THREE.Color).setRGB(1, 0.94, 0.8).multiplyScalar(3 * fade) // additive: black is invisible
+    ring.current?.scale.setScalar(Math.max(0.01, radius * 1.5 * out))
+    if (ring.current) (ring.current.material as THREE.MeshBasicMaterial).opacity = 0.7 * fade
+    sparks.current?.scale.setScalar(Math.max(0.01, radius * 1.7 * out))
+    if (sparks.current) (sparks.current.material as THREE.PointsMaterial).opacity = fade
+    if (t >= 1) setDone(true)
+  })
+
+  if (done) return null
+  return (
+    <>
+      <mesh ref={flash} material={glow} raycast={() => {}}>
+        <sphereGeometry args={[1, 32, 16]} />
+      </mesh>
+      <mesh ref={ring} rotation-x={-Math.PI / 2} raycast={() => {}}>
+        <ringGeometry args={[0.94, 1, 128]} />
+        <meshBasicMaterial color="#bcd4ff" transparent side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </mesh>
+      <points ref={sparks} geometry={sparkGeometry} raycast={() => {}}>
+        <pointsMaterial color="#ffd9a0" size={2.5} sizeAttenuation={false} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+      </points>
+    </>
+  )
+}
+
+/** Marks the selection and stays on it as it moves. */
+function Halo({ focus, live }: { focus: Focus; live: Float32Array }) {
+  const ref = useRef<THREE.Mesh>(null)
+  useFrame(() => {
+    if (focus.index >= 0) ref.current?.position.fromArray(live, 3 * focus.index)
+  })
+  return (
+    <mesh ref={ref} position={[focus.x, focus.y, focus.z]} scale={focus.radius * 1.25} raycast={() => {}}>
+      <sphereGeometry args={[1, 32, 16]} />
+      <meshBasicMaterial color="#ffffff" transparent opacity={0.3} side={THREE.BackSide} />
+    </mesh>
+  )
+}
+
+/**
+ * Advances the clocks: planets spin and travel along their orbits.
  * Mounted first, so every follower reads this frame's positions.
  */
-function Motion({ layout, orbit, animate, paused }: { layout: GalaxyLayout; orbit: Orbit; animate: boolean; paused: boolean }) {
+function Motion({ layout, orbit, animate }: { layout: GalaxyLayout; orbit: Orbit; animate: boolean }) {
   useFrame((_, delta) => {
     if (!animate) return
     const dt = Math.min(delta, 0.1) // a background tab must not come back with a jump
     TIME.value += dt
-    if (paused) return
     orbit.seconds += dt
     orbitPositions(layout, orbit.orbits, orbit.seconds, orbit.live)
   })
@@ -513,7 +603,7 @@ function Starfield({ ownerId, radius }: { ownerId: number; radius: number }) {
   )
 }
 
-function CameraRig({ focus, galaxyRadius }: { focus: Focus | null; galaxyRadius: number }) {
+function CameraRig({ focus, live, galaxyRadius }: { focus: Focus | null; live: Float32Array; galaxyRadius: number }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const gl = useThree((s) => s.gl)
   const invalidate = useThree((s) => s.invalidate)
@@ -526,6 +616,9 @@ function CameraRig({ focus, galaxyRadius }: { focus: Focus | null; galaxyRadius:
     y1: number
     direction: THREE.Vector3
   } | null>(null)
+  // The selected planet keeps travelling: `anchor` is where it was last frame, `drift`
+  // how far it has moved since the flight was planned.
+  const follow = useRef<{ index: number; anchor: THREE.Vector3; drift: THREE.Vector3 } | null>(null)
 
   useEffect(() => {
     const render = () => invalidate()
@@ -552,7 +645,11 @@ function CameraRig({ focus, galaxyRadius }: { focus: Focus | null; galaxyRadius:
 
   // Fly along van Wijk & Nuij's zoom-pan path: zoom out, travel, zoom in.
   useEffect(() => {
-    if (!focus) return
+    if (!focus) {
+      follow.current = null
+      return
+    }
+    follow.current = { index: focus.index, anchor: new THREE.Vector3(focus.x, focus.y, focus.z), drift: new THREE.Vector3() }
     const width = camera.position.distanceTo(controls.target) * VIEW_K
     const path = interpolateZoom(
       [controls.target.x, controls.target.z, width],
@@ -572,6 +669,13 @@ function CameraRig({ focus, galaxyRadius }: { focus: Focus | null; galaxyRadius:
 
   useFrame(() => {
     const f = flight.current
+    const fo = follow.current
+    const step = new THREE.Vector3()
+    if (fo && fo.index >= 0) {
+      step.fromArray(live, 3 * fo.index).sub(fo.anchor)
+      fo.anchor.add(step)
+      fo.drift.add(step)
+    }
     if (f) {
       // Wall-clock time, started on the first rendered frame, so the flight lasts the
       // same at any frame rate (the frame delta is useless after idling in demand mode).
@@ -580,10 +684,16 @@ function CameraRig({ focus, galaxyRadius }: { focus: Focus | null; galaxyRadius:
       const t = f.ms ? Math.min(1, (now - f.start) / f.ms) : 1
       const [x, z, width] = f.at(t)
       controls.target.set(x, THREE.MathUtils.lerp(f.y0, f.y1, t), z)
+      if (fo) controls.target.add(fo.drift) // the path was planned to where the planet was; go to where it is
       camera.position.copy(controls.target).addScaledVector(f.direction, width / VIEW_K)
       controls.update()
       if (t >= 1) flight.current = null
       else invalidate()
+    } else if (step.lengthSq() > 0) {
+      // Ride along: move the camera and its target together, so the user's own zoom and angle are kept.
+      controls.target.add(step)
+      camera.position.add(step)
+      controls.update()
     }
     // Keep far/near small at every zoom level so depth precision holds from galaxy to planet.
     const distance = camera.position.distanceTo(controls.target)
@@ -602,6 +712,7 @@ export default function GalaxyCanvas({
   ownerId,
   sunId,
   animate,
+  showOrbits,
   selectedId,
   onSelect,
 }: {
@@ -616,6 +727,7 @@ export default function GalaxyCanvas({
   sunId: number | null
   /** Orbital motion and planet spin. Off = a still scene that renders only on demand. */
   animate: boolean
+  showOrbits: boolean
   selectedId: number | null
   onSelect: (id: number | null) => void
 }) {
@@ -625,12 +737,20 @@ export default function GalaxyCanvas({
     [layout, now],
   )
   const { live } = orbit
-  // Read once when the selection changes: orbits stand still for as long as something is selected.
+  const settled = useLate(visible, animate ? BIRTH_MS : 0)
+  // Rewinding the time machine to the very beginning sets off the big bang.
+  const [bang, setBang] = useState(0)
+  const lastVisible = useRef(visible)
+  useEffect(() => {
+    if (animate && visible < lastVisible.current && visible <= 1) setBang((n) => n + 1)
+    lastVisible.current = visible
+  }, [visible, animate])
+  // Where the selection is at the moment it is made; the camera and halo follow it from there.
   const focus = useMemo<Focus | null>(() => {
-    if (selectedId !== null && selectedId === sunId) return { x: 0, y: 0, z: 0, radius: SUN_RADIUS }
+    if (selectedId !== null && selectedId === sunId) return { index: -1, x: 0, y: 0, z: 0, radius: SUN_RADIUS }
     const i = layout.order.findIndex((p) => p.id === selectedId)
     if (i < 0) return null
-    return { x: live[3 * i]!, y: live[3 * i + 1]!, z: live[3 * i + 2]!, radius: planetRadius(layout.order[i]!.stars) }
+    return { index: i, x: live[3 * i]!, y: live[3 * i + 1]!, z: live[3 * i + 2]!, radius: planetRadius(layout.order[i]!.stars) }
   }, [layout, live, selectedId, sunId])
 
   return (
@@ -644,21 +764,17 @@ export default function GalaxyCanvas({
     >
       <color attach="background" args={['#05060f']} />
       <Starfield ownerId={ownerId} radius={galaxyRadius} />
-      <Motion layout={layout} orbit={orbit} animate={animate} paused={focus !== null} />
+      <Motion layout={layout} orbit={orbit} animate={animate} />
       <Sun sunId={sunId} onSelect={onSelect} />
-      <Orbits layout={layout} orbit={orbit} visible={visible} />
-      <Planets layout={layout} live={live} colors={colors} visible={visible} now={now} onSelect={onSelect} />
-      <Satellites layout={layout} live={live} visible={visible} countOf={moonsOf} place={placeMoon} detail={1} />
-      <Satellites layout={layout} live={live} visible={visible} countOf={asteroidsOf} place={placeAsteroid} detail={0} />
-      <Rings layout={layout} live={live} colors={colors} visible={visible} />
-      <Auras layout={layout} live={live} colors={colors} visible={visible} />
-      {focus && (
-        <mesh position={[focus.x, focus.y, focus.z]} scale={focus.radius * 1.25} raycast={() => {}}>
-          <sphereGeometry args={[1, 32, 16]} />
-          <meshBasicMaterial color="#ffffff" transparent opacity={0.3} side={THREE.BackSide} />
-        </mesh>
-      )}
-      <CameraRig focus={focus} galaxyRadius={galaxyRadius} />
+      {showOrbits && <Orbits layout={layout} orbit={orbit} visible={visible} />}
+      {bang > 0 && <BigBang key={bang} radius={galaxyRadius} />}
+      <Planets layout={layout} live={live} colors={colors} visible={visible} now={now} animate={animate} onSelect={onSelect} />
+      <Satellites layout={layout} live={live} visible={settled} countOf={moonsOf} place={placeMoon} detail={1} />
+      <Satellites layout={layout} live={live} visible={settled} countOf={asteroidsOf} place={placeAsteroid} detail={0} />
+      <Rings layout={layout} live={live} colors={colors} visible={settled} />
+      <Auras layout={layout} live={live} colors={colors} visible={settled} />
+      {focus && <Halo focus={focus} live={live} />}
+      <CameraRig focus={focus} live={live} galaxyRadius={galaxyRadius} />
     </Canvas>
   )
 }

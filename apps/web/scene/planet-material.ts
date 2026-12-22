@@ -10,6 +10,7 @@ attribute vec3 aOffset;
 attribute float aDead;
 attribute float aHeat;
 attribute float aGas;
+attribute float aBorn;
 uniform float uTime;
 varying vec3 vObj;
 varying vec3 vNormal;
@@ -32,6 +33,10 @@ void main() {
   vOffset = aOffset;
   vDead = aDead;
   vec4 world = modelMatrix * instanceMatrix * vec4(position, 1.0);
+  // Birth: for its first moments a planet is scaled towards the sun (the origin), so it
+  // both grows from nothing and flies out from the centre to its orbit.
+  float born = clamp((uTime - aBorn) / 1.4, 0.0, 1.0);
+  world.xyz *= 1.0 - pow(1.0 - born, 3.0);
   vWorld = world.xyz;
   vNormal = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
   gl_Position = projectionMatrix * viewMatrix * world;

@@ -31,6 +31,7 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
   const layout = useMemo(() => layoutGalaxy(planets, galaxy.owner.id), [planets, galaxy])
   // Motion is on unless the system asks for less of it; the button turns it off for anyone.
   const [animate, setAnimate] = useState(true)
+  const [showOrbits, setShowOrbits] = useState(true)
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setAnimate(false)
   }, [])
@@ -97,6 +98,7 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
               ownerId={owner.id}
               sunId={sun?.id ?? null}
               animate={animate}
+              showOrbits={showOrbits}
               selectedId={shownId}
               onSelect={setSelectedId}
             />
@@ -125,6 +127,11 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
           <button type="button" onClick={() => setFull(true)}>
             Full screen
           </button>
+          {webgl !== false && !flat && (
+            <button type="button" aria-pressed={!showOrbits} onClick={() => setShowOrbits(!showOrbits)}>
+              Hide orbits
+            </button>
+          )}
           {webgl !== false && !flat && (
             <button type="button" aria-pressed={!animate} onClick={() => setAnimate(!animate)}>
               Pause motion
@@ -193,17 +200,22 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
             <dd>archived</dd>
           </dl>
         </details>
-        <details className="embed">
-          <summary>Add this galaxy to a README</summary>
-          <p>Paste this Markdown into any README. It shows a card that links here.</p>
-          <textarea
-            readOnly
-            rows={4}
-            aria-label="Markdown for a README"
-            onFocus={(e) => e.target.select()}
-            value={`[![GitGalaxy of ${owner.login}](${origin}/api/card/${owner.login})](${origin}/galaxy/${owner.login})`}
+        <section className="badges" aria-labelledby="badges-title">
+          <h2 id="badges-title">README badges</h2>
+          <p>Paste into any README. The image updates by itself.</p>
+          <Badge
+            label={`Galaxy of ${owner.login}`}
+            image={`/api/card/${owner.login}`}
+            markdown={`[![GitGalaxy of ${owner.login}](${origin}/api/card/${owner.login})](${origin}/galaxy/${owner.login})`}
           />
-        </details>
+          {selected && (
+            <Badge
+              label={`Activity of ${selected.name}`}
+              image={`/api/card/${owner.login}/${selected.name}`}
+              markdown={`[![Activity of ${owner.login}/${selected.name}](${origin}/api/card/${owner.login}/${selected.name})](${origin}/repo/${owner.login}/${selected.name})`}
+            />
+          )}
+        </section>
 
         {!showAll && listed.length > VISIBLE && (
           <button type="button" className="more" onClick={() => setShowAll(true)}>
@@ -212,5 +224,35 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
         )}
       </main>
     </>
+  )
+}
+
+/** One embeddable card: what it looks like, the Markdown for it, and a button to copy that. */
+function Badge({ label, image, markdown }: { label: string; image: string; markdown: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <figure className="badge">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={image} alt={`Preview: ${label}`} loading="lazy" />
+      <figcaption>
+        <span>{label}</span>
+        <button
+          type="button"
+          onClick={() =>
+            // Clipboard needs a secure page; if it is refused the Markdown below can still be selected by hand.
+            navigator.clipboard?.writeText(markdown).then(
+              () => {
+                setCopied(true)
+                setTimeout(() => setCopied(false), 2000)
+              },
+              () => {},
+            )
+          }
+        >
+          {copied ? 'Copied' : 'Copy Markdown'}
+        </button>
+      </figcaption>
+      <code>{markdown}</code>
+    </figure>
   )
 }

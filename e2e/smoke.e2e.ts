@@ -18,6 +18,9 @@ test('username -> galaxy -> pick a repository -> travel back in time', async ({ 
   await expect(page.getByRole('heading', { level: 1 })).toBeHidden()
   await page.getByRole('button', { name: 'Show panel' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  // Two README badges: the galaxy, and the selected repository.
+  await expect(page.getByRole('button', { name: 'Copy Markdown' })).toHaveCount(2)
+  await expect(page.getByRole('img', { name: /Preview: Activity of demo-repo-/ })).toBeVisible()
   // Details load on demand for the selected repository.
   await expect(page.getByText('Contributors')).toBeVisible()
   await expect(page.getByRole('img', { name: /Commit timeline of/ })).toBeVisible()
@@ -39,7 +42,8 @@ test('share image and bad usernames', async ({ request }) => {
   expect(card.status()).toBe(200)
   expect(card.headers()['content-type']).toContain('image/svg+xml')
   const svg = await card.text()
-  expect(svg.match(/<circle /g)).toHaveLength(300) // 299 planets and the sun
+  expect(svg.match(/<circle /g)).toHaveLength(304) // 299 planets, the sun and its glow, 3 language dots
+  expect(svg).toContain('@keyframes gg-spin') // the card is animated
   expect(svg).not.toContain('<script')
 
   const repoCard = await request.get('/api/card/Demo/Some.Repo')

@@ -1,45 +1,45 @@
 # 06 — Software Architecture, Maintainability, Testing & Operations
 
-> Phạm vi: research agent 6/6 cho GitGalaxy (repo greenfield, solo dev, MVP 30 ngày, $0/tháng).
-> Ngày tra cứu: 2026-12-22. Citation count lấy từ **Semantic Scholar Graph API** (ngày 2026-12-22); Google Scholar **không** được tra. CORE rank lấy từ `portal.core.edu.au` (nguồn CORE2023). CORE không xếp hạng journal/magazine nên các journal ghi `N/A`.
-> Quy ước: mọi con số không đến từ nguồn đã đọc đều ghi **"Estimated impact"**. Trường nào không xác minh được ghi **"Chưa xác minh được"**.
-> Thang điểm (0–100): Scientific credibility 20 (SC) · Experimental evidence 20 (EE) · Production adoption 15 (PA) · Performance improvement 15 (PI) · Compatibility 15 (CO) · Implementation complexity 10 (IC, đơn giản = cao) · Maintenance cost 5 (MC, thấp = cao). Tier: S 90–100, A 80–89, B 70–79, C <70. Chỉ khuyến nghị S/A.
+> Scope: research agent 6/6 for GitGalaxy (greenfield repo, solo dev, 30-day MVP, $0/month).
+> Lookup date: 2026-12-22. Citation counts are taken from the **Semantic Scholar Graph API** (as of 2026-12-22); Google Scholar was **not** consulted. CORE ranks are taken from `portal.core.edu.au` (source CORE2023). CORE does not rank journals/magazines, so journals are marked `N/A`.
+> Convention: every figure that does not come from a source that was read is marked **"Estimated impact"**. Any field that could not be verified is marked **"Not verified"**.
+> Scoring scale (0–100): Scientific credibility 20 (SC) · Experimental evidence 20 (EE) · Production adoption 15 (PA) · Performance improvement 15 (PI) · Compatibility 15 (CO) · Implementation complexity 10 (IC, simple = high) · Maintenance cost 5 (MC, low = high). Tier: S 90–100, A 80–89, B 70–79, C <70. Only S/A are recommended.
 
 ---
 
 ## 1. Problems
 
-| # | Vấn đề | Câu hỏi cần trả lời |
+| # | Problem | Question to answer |
 |---|---|---|
-| P1 | Modular monolith trong monorepo, không microservices | Có bằng chứng thực nghiệm ủng hộ không? Monorepo + build cache có đáng không ở quy mô solo? |
-| P2 | Package boundaries để `@gitgalaxy/engine` dùng được ngoài website | Dependency rule nào, enforce bằng gì, cấu trúc dự kiến có chỗ nào vi phạm? |
-| P3 | Data contract GitHub → schema → engine | Validate ở đâu, version payload cache thế nào, type system giảm bug bao nhiêu? |
-| P4 | Testing cho generator deterministic + UI WebGL | PBT, golden, mutation, pyramid/trophy, flaky test, CI |
-| P5 | Vận hành serverless $0 | Edge vs Node, cold start, observability, SLO, bảo vệ GitHub token, abuse, OSS health |
-| P6 | Khi nào cần Postgres/queue/background job | Time Machine snapshots và `/api/explore` gallery |
+| P1 | Modular monolith in a monorepo, no microservices | Is there empirical evidence in favor? Are a monorepo + build cache worth it at solo scale? |
+| P2 | Package boundaries so `@gitgalaxy/engine` is usable outside the website | Which dependency rule, enforced with what, and where does the planned structure violate it? |
+| P3 | Data contract GitHub → schema → engine | Where to validate, how to version the cached payload, how much does the type system reduce bugs? |
+| P4 | Testing for a deterministic generator + WebGL UI | PBT, golden, mutation, pyramid/trophy, flaky tests, CI |
+| P5 | Operating serverless at $0 | Edge vs Node, cold start, observability, SLO, protecting the GitHub token, abuse, OSS health |
+| P6 | When Postgres/queue/background jobs are needed | Time Machine snapshots and the `/api/explore` gallery |
 
 ---
 
-## 2. Candidate methods (bảng so sánh theo từng problem)
+## 2. Candidate methods (comparison tables per problem)
 
-Cột Score ghi tổng; breakdown `SC/EE/PA/PI/CO/IC/MC` ở dòng dưới mỗi bảng.
+The Score column gives the total; the `SC/EE/PA/PI/CO/IC/MC` breakdown is on the line below each table.
 
 ### P1 — Monolith vs microservices, monorepo, build caching
 
-| Method | Paper/Source | Venue | Year | CORE | Citations (S2) | Measured result (đã đọc từ nguồn) | Complexity | Production ready | Score | Tier |
+| Method | Paper/Source | Venue | Year | CORE | Citations (S2) | Measured result (read from the source) | Complexity | Production ready | Score | Tier |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **1a. Modular monolith, 1 deployable (Next.js Route Handlers)** | Ghemawat et al., "Towards Modern Development of Cloud Applications" | HotOS '23 | 2023 | A | 27 | App 11 microservices, 10 000 QPS: prototype 28 cores / 2.66 ms median vs baseline 78 cores / 5.47 ms; co-locate cả 11 component vào 1 process: 9 cores / 0.38 ms. Abstract: latency tới 15×, cost tới 9× | Thấp | Có (Service Weaver OSS; Vercel = 1 deployable) | **90** | **S** |
-| ↳ bằng chứng bổ sung | Blinowski, Ojdowska, Przybyłek, "Monolithic vs. Microservice Architecture: A Performance and Scalability Evaluation" | IEEE Access | 2022 | N/A (journal) | 257 | Abstract: (1) trên 1 máy, monolith nhanh hơn bản microservice; (3) vertical scaling cost-effective hơn horizontal trên Azure; (4) scale-out quá một ngưỡng làm giảm hiệu năng | — | — | — | — |
-| ↳ case study | Segment/Twilio, "Goodbye Microservices" (A. Noonan) | Engineering blog | 2018 | N/A | N/A | 140+ services → 1 service; cải tiến shared library: 32 (thời microservices) → 46 (1 năm sau monolith). Trade-off: fault isolation kém hơn, in-memory cache kém hiệu quả | — | — | — | — |
-| ↳ case study | Shopify, "Deconstructing the Monolith" (K. Westeinde) | Engineering blog | 2019 | N/A | N/A | Chọn modular monolith thay microservices; enforce boundary bằng tool nội bộ Wedge trong CI. Không công bố số đo hiệu năng | — | — | — | — |
-| ↳ case study | Prime Video, "Scaling up the Prime Video audio/video monitoring service and reducing costs by 90%" (M. Kolny) | Engineering blog | 2023 | N/A | N/A | Cost hạ tầng giảm >90% khi gộp về 1 ECS task — **chỉ đọc qua InfoQ, trang gốc redirect: "Chưa xác minh được" từ nguồn gốc** | — | — | — | — |
-| **1b. Monorepo (pnpm workspace)** | Potvin & Levenberg, "Why Google stores billions of lines of code in a single repository" | CACM | 2016 | N/A (journal) | 199 | Mô tả định tính ở quy mô Google; không có số đo áp dụng cho solo repo | Thấp | Có | **81** | **A** |
-| ↳ | Jaspan et al., "Advantages and Disadvantages of a Monolithic Repository: A Case Study at Google" | ICSE-SEIP '18 | 2018 | A* (ICSE; track SEIP không xếp riêng) | 33 | Survey + log tool: ưu điểm chính là codebase visibility và dependency management tập trung; multi-repo linh hoạt toolchain, access control, stability tốt hơn | — | — | — | — |
-| ↳ | Brito, Terra, Valente, "Monorepos: A Multivocal Literature Review" | VEM workshop (arXiv 1810.09477) | 2018 | Chưa xác minh được | 9 | Lợi ích: dependency đơn giản, phối hợp thay đổi, refactor dễ. Thách thức: code health, độ phức tạp, đầu tư tooling. Chủ yếu grey literature | — | — | — | — |
-| 1c. Turborepo task cache + `--affected` + Vercel Remote Cache | Turborepo docs; Vercel Remote Caching docs | Official docs | 2026 | N/A | N/A | Không có benchmark độc lập. Docs: cache hit restore `outputs` + replay log; Remote Cache free mọi plan, Hobby fair-use 100 GB upload/tháng, 100 request/phút, artifact hết hạn sau 7 ngày. Docs tự cảnh báo cache có thể chậm hơn chạy thật với task rất nhanh | Thấp–TB | Có | **70** | **B** |
-| ↳ bằng chứng gián tiếp | Memon et al., "Taming Google-Scale Continuous Testing" | ICSE-SEIP '17 | 2017 | A* (ICSE) | 265 | Chỉ xác minh metadata; số liệu trong bài "Chưa xác minh được" | — | — | — | — |
-| 1d. Microservices (API riêng, worker riêng) | Ghemawat C1–C5; Blinowski | — | — | — | — | Xem 1a: tốn hơn, chậm hơn ở quy mô nhỏ; C2 trích nghiên cứu >100 catastrophic failure ở 8 hệ thống: 2/3 do tương tác giữa nhiều version | Cao | Có | **47** | **C** |
-| 1e. Polyrepo (engine tách repo riêng từ đầu) | Jaspan et al. | ICSE-SEIP '18 | 2018 | A* | 33 | Lợi ích multi-repo (access control, toolchain riêng) không áp dụng cho solo dev | TB | Có | **55** | **C** |
+| **1a. Modular monolith, 1 deployable (Next.js Route Handlers)** | Ghemawat et al., "Towards Modern Development of Cloud Applications" | HotOS '23 | 2023 | A | 27 | App with 11 microservices, 10 000 QPS: prototype 28 cores / 2.66 ms median vs baseline 78 cores / 5.47 ms; co-locating all 11 components in 1 process: 9 cores / 0.38 ms. Abstract: latency up to 15×, cost up to 9× | Low | Yes (Service Weaver OSS; Vercel = 1 deployable) | **90** | **S** |
+| ↳ supplementary evidence | Blinowski, Ojdowska, Przybyłek, "Monolithic vs. Microservice Architecture: A Performance and Scalability Evaluation" | IEEE Access | 2022 | N/A (journal) | 257 | Abstract: (1) on 1 machine, the monolith is faster than the microservice version; (3) vertical scaling is more cost-effective than horizontal on Azure; (4) scaling out beyond a threshold degrades performance | — | — | — | — |
+| ↳ case study | Segment/Twilio, "Goodbye Microservices" (A. Noonan) | Engineering blog | 2018 | N/A | N/A | 140+ services → 1 service; shared library improvements: 32 (microservices era) → 46 (1 year after the monolith). Trade-off: worse fault isolation, less effective in-memory cache | — | — | — | — |
+| ↳ case study | Shopify, "Deconstructing the Monolith" (K. Westeinde) | Engineering blog | 2019 | N/A | N/A | Chose a modular monolith over microservices; enforces boundaries with the internal tool Wedge in CI. No performance measurements published | — | — | — | — |
+| ↳ case study | Prime Video, "Scaling up the Prime Video audio/video monitoring service and reducing costs by 90%" (M. Kolny) | Engineering blog | 2023 | N/A | N/A | Infrastructure cost down >90% when consolidated into 1 ECS task — **read only via InfoQ, the original page redirects: "Not verified" from the original source** | — | — | — | — |
+| **1b. Monorepo (pnpm workspace)** | Potvin & Levenberg, "Why Google stores billions of lines of code in a single repository" | CACM | 2016 | N/A (journal) | 199 | Qualitative description at Google scale; no measurements applicable to a solo repo | Low | Yes | **81** | **A** |
+| ↳ | Jaspan et al., "Advantages and Disadvantages of a Monolithic Repository: A Case Study at Google" | ICSE-SEIP '18 | 2018 | A* (ICSE; the SEIP track is not ranked separately) | 33 | Survey + tool logs: the main advantages are codebase visibility and centralized dependency management; multi-repo is better for toolchain flexibility, access control, stability | — | — | — | — |
+| ↳ | Brito, Terra, Valente, "Monorepos: A Multivocal Literature Review" | VEM workshop (arXiv 1810.09477) | 2018 | Not verified | 9 | Benefits: simple dependencies, coordinated changes, easy refactoring. Challenges: code health, complexity, tooling investment. Mostly grey literature | — | — | — | — |
+| 1c. Turborepo task cache + `--affected` + Vercel Remote Cache | Turborepo docs; Vercel Remote Caching docs | Official docs | 2026 | N/A | N/A | No independent benchmark. Docs: a cache hit restores `outputs` + replays logs; Remote Cache is free on every plan, Hobby fair-use 100 GB upload/month, 100 requests/minute, artifacts expire after 7 days. The docs themselves warn that the cache can be slower than actually running for very fast tasks | Low–Medium | Yes | **70** | **B** |
+| ↳ indirect evidence | Memon et al., "Taming Google-Scale Continuous Testing" | ICSE-SEIP '17 | 2017 | A* (ICSE) | 265 | Only the metadata was verified; the figures in the paper are "Not verified" | — | — | — | — |
+| 1d. Microservices (separate API, separate worker) | Ghemawat C1–C5; Blinowski | — | — | — | — | See 1a: more expensive and slower at small scale; C2 cites a study of >100 catastrophic failures in 8 systems: 2/3 caused by interactions between multiple versions | High | Yes | **47** | **C** |
+| 1e. Polyrepo (engine split into its own repo from the start) | Jaspan et al. | ICSE-SEIP '18 | 2018 | A* | 33 | The multi-repo benefits (access control, separate toolchain) do not apply to a solo dev | Medium | Yes | **55** | **C** |
 
 Breakdown: 1a 16/16/15/13/15/10/5 · 1b 17/14/15/8/15/8/4 · 1c 10/9/13/11/15/8/4 · 1d 14/12/13/5/2/1/0 · 1e 13/10/13/5/6/5/3.
 
@@ -47,14 +47,14 @@ Breakdown: 1a 16/16/15/13/15/10/5 · 1b 17/14/15/8/15/8/4 · 1c 10/9/13/11/15/8/
 
 | Method | Paper/Source | Venue | Year | CORE | Citations (S2) | Measured result | Complexity | Production ready | Score | Tier |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **2a. Functional core / imperative shell + ports-and-adapters dependency rule** (engine core thuần, không React/Three/network; renderer là adapter) | Parnas, "On the criteria to be used in decomposing systems into modules" | CACM | 1972 | N/A (journal) | 5221 | Lập luận thiết kế (information hiding), không phải thực nghiệm | Thấp | Có | **83** | **A** |
-| ↳ | Cockburn, "Hexagonal (Ports & Adapters) Architecture" | HaT Technical Report 2005.02 | 2005 | N/A | Chưa xác minh được | Pattern, không có số đo | — | — | — | — |
-| ↳ thực nghiệm | Mo, Cai, Kazman, Xiao, Feng, "Architecture Anti-Patterns: Automatically Detectable Violations of Design Principles" | IEEE TSE | 2019 (DOI) / 2021 (issue) | N/A (journal) | 77 | 19 dự án lớn: file dính anti-pattern error-prone và change-prone hơn; càng nhiều anti-pattern càng tệ; **Unstable Interface** và **Crossing** đóng góp nhiều nhất | — | — | — | — |
-| ↳ thực nghiệm | Le, Link, Shahbazian, Medvidović, "An Empirical Study of Architectural Decay in Open-Source Software" | ICSA '18 | 2018 | A | 98 | 421 version của 8 hệ thống OSS: architectural smell gắn với implementation issue và commit tốn công bảo trì hơn | — | — | — | — |
-| ↳ thực nghiệm | MacCormack & Sturtevant, "Technical debt and system architecture: The impact of coupling on defect-related activity" | Journal of Systems and Software | 2016 | N/A (journal) | 50 | Abstract/số liệu: **Chưa xác minh được** (ScienceDirect 403) | — | — | — | — |
-| 2b. Boundary lint bằng tool (dependency-cruiser `forbidden` rules trong CI) | dependency-cruiser README (MIT); Shopify Wedge | OSS tool / blog | — | N/A | N/A | Không có số đo; Shopify dùng cách tương tự trong CI | Thấp | Có | **72** | **B** |
-| 2c. `turbo boundaries` (tags allow/deny) | Turborepo docs | Official docs | 2026 | N/A | N/A | Docs ghi rõ "experimental" | Thấp | **Chưa** (experimental) | **62** | **C** |
-| 2d. Clean/Hexagonal đầy đủ trong mọi package (interface cho mọi thứ, DI container) | Cockburn 2005 | Tech report | 2005 | N/A | — | Không có bằng chứng lợi ích ở quy mô 1 dev; Mo et al. cho thấy interface không ổn định là nguồn lỗi lớn nhất → thêm interface sớm là thêm rủi ro | Cao | Có | **52** | **C** |
+| **2a. Functional core / imperative shell + ports-and-adapters dependency rule** (pure engine core, no React/Three/network; the renderer is an adapter) | Parnas, "On the criteria to be used in decomposing systems into modules" | CACM | 1972 | N/A (journal) | 5221 | A design argument (information hiding), not an experiment | Low | Yes | **83** | **A** |
+| ↳ | Cockburn, "Hexagonal (Ports & Adapters) Architecture" | HaT Technical Report 2005.02 | 2005 | N/A | Not verified | A pattern, no measurements | — | — | — | — |
+| ↳ empirical | Mo, Cai, Kazman, Xiao, Feng, "Architecture Anti-Patterns: Automatically Detectable Violations of Design Principles" | IEEE TSE | 2019 (DOI) / 2021 (issue) | N/A (journal) | 77 | 19 large projects: files involved in anti-patterns are more error-prone and change-prone; the more anti-patterns, the worse; **Unstable Interface** and **Crossing** contribute the most | — | — | — | — |
+| ↳ empirical | Le, Link, Shahbazian, Medvidović, "An Empirical Study of Architectural Decay in Open-Source Software" | ICSA '18 | 2018 | A | 98 | 421 versions of 8 OSS systems: architectural smells are associated with implementation issues and commits that take more maintenance effort | — | — | — | — |
+| ↳ empirical | MacCormack & Sturtevant, "Technical debt and system architecture: The impact of coupling on defect-related activity" | Journal of Systems and Software | 2016 | N/A (journal) | 50 | Abstract/figures: **Not verified** (ScienceDirect 403) | — | — | — | — |
+| 2b. Boundary lint with a tool (dependency-cruiser `forbidden` rules in CI) | dependency-cruiser README (MIT); Shopify Wedge | OSS tool / blog | — | N/A | N/A | No measurements; Shopify uses a similar approach in CI | Low | Yes | **72** | **B** |
+| 2c. `turbo boundaries` (tags allow/deny) | Turborepo docs | Official docs | 2026 | N/A | N/A | The docs explicitly say "experimental" | Low | **Not yet** (experimental) | **62** | **C** |
+| 2d. Full Clean/Hexagonal in every package (interfaces for everything, DI container) | Cockburn 2005 | Tech report | 2005 | N/A | — | No evidence of benefit at 1-dev scale; Mo et al. show that unstable interfaces are the largest source of bugs → adding interfaces early adds risk | High | Yes | **52** | **C** |
 
 Breakdown: 2a 18/15/13/9/15/8/5 · 2b 12/11/13/8/15/9/4 · 2c 10/7/9/8/15/9/4 · 2d 14/8/12/5/8/3/2.
 
@@ -62,13 +62,13 @@ Breakdown: 2a 18/15/13/9/15/8/5 · 2b 12/11/13/8/15/9/4 · 2c 10/7/9/8/15/9/4 ·
 
 | Method | Paper/Source | Venue | Year | CORE | Citations (S2) | Measured result | Complexity | Production ready | Score | Tier |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **3a. TypeScript `strict` + schema-first runtime validation (Zod, `z.infer`) tại trust boundary** | Gao, Bird, Barr, "To Type or Not to Type: Quantifying Detectable Bugs in JavaScript" | ICSE '17 | 2017 | A* | 101 | 400 public bug: Flow bắt 59, TypeScript 58 → ~15% (CI 95%: 11.5–18.5%). Đánh giá bảo thủ vì bug đã qua test + review | Thấp | Có | **85** | **A** |
-| ↳ đối chứng | Ray et al., "A large scale study of programming languages and code quality in GitHub" | FSE '14 | 2014 | A* | 535 | Bị reproduction bên dưới phản bác một phần | — | — | — | — |
-| ↳ đối chứng | Berger et al., "On the Impact of Programming Languages on Code Quality: A Reproduction Study" | ACM TOPLAS | 2019 | N/A (journal) | 77 | Reanalysis: số ngôn ngữ có liên hệ với defect giảm từ 11 xuống 4, effect size "exceedingly small" → không nên phóng đại lợi ích của type system | — | — | — | — |
-| ↳ chuẩn bảo mật | OWASP API Security Top 10 2023 — API10:2023 Unsafe Consumption of APIs | OWASP | 2023 | N/A | N/A | Chuẩn ngành, không có số đo | — | — | — | — |
-| **3b. `schemaVersion` trong cache key + validate khi đọc, fail = cache miss** | Ghemawat et al. (C2, atomic rollout) | HotOS '23 | 2023 | A | 27 | Bài trích nghiên cứu >100 catastrophic failure / 8 hệ thống: 2/3 do tương tác cross-version. Payload cache cũ đọc bởi deploy mới chính là tương tác cross-version | Rất thấp | Có | **81** | **A** |
-| 3c. Valibot thay Zod | Valibot docs | — | — | N/A | N/A | **Chưa xác minh được** (không fetch docs trong phiên này) | Thấp | Có | **74** | **B** |
-| 3d. JSON Schema viết tay + validator riêng | JSON Schema; Zod docs (`z.toJSONSchema()`, Zod 4) | Official docs | 2026 | N/A | N/A | Zod 4 convert sang JSON Schema native → không cần viết tay 2 nguồn | TB | Có | **68** | **C** |
+| **3a. TypeScript `strict` + schema-first runtime validation (Zod, `z.infer`) at the trust boundary** | Gao, Bird, Barr, "To Type or Not to Type: Quantifying Detectable Bugs in JavaScript" | ICSE '17 | 2017 | A* | 101 | 400 public bugs: Flow catches 59, TypeScript 58 → ~15% (95% CI: 11.5–18.5%). A conservative estimate because the bugs had already passed tests + review | Low | Yes | **85** | **A** |
+| ↳ counter-evidence | Ray et al., "A large scale study of programming languages and code quality in GitHub" | FSE '14 | 2014 | A* | 535 | Partly refuted by the reproduction below | — | — | — | — |
+| ↳ counter-evidence | Berger et al., "On the Impact of Programming Languages on Code Quality: A Reproduction Study" | ACM TOPLAS | 2019 | N/A (journal) | 77 | Reanalysis: the number of languages associated with defects drops from 11 to 4, effect size "exceedingly small" → the benefit of the type system should not be overstated | — | — | — | — |
+| ↳ security standard | OWASP API Security Top 10 2023 — API10:2023 Unsafe Consumption of APIs | OWASP | 2023 | N/A | N/A | Industry standard, no measurements | — | — | — | — |
+| **3b. `schemaVersion` in the cache key + validate on read, fail = cache miss** | Ghemawat et al. (C2, atomic rollout) | HotOS '23 | 2023 | A | 27 | The paper cites a study of >100 catastrophic failures / 8 systems: 2/3 caused by cross-version interactions. An old cached payload read by a new deploy is exactly a cross-version interaction | Very low | Yes | **81** | **A** |
+| 3c. Valibot instead of Zod | Valibot docs | — | — | N/A | N/A | **Not verified** (docs not fetched in this session) | Low | Yes | **74** | **B** |
+| 3d. Hand-written JSON Schema + separate validator | JSON Schema; Zod docs (`z.toJSONSchema()`, Zod 4) | Official docs | 2026 | N/A | N/A | Zod 4 converts to JSON Schema natively → no need to hand-write 2 sources | Medium | Yes | **68** | **C** |
 
 Breakdown: 3a 17/15/15/10/15/9/4 · 3b 14/12/14/11/15/10/5 · 3c 12/10/13/10/15/9/5 · 3d 13/9/14/8/13/7/4.
 
@@ -76,22 +76,22 @@ Breakdown: 3a 17/15/15/10/15/9/4 · 3b 14/12/14/11/15/10/5 · 3c 12/10/13/10/15/
 
 | Method | Paper/Source | Venue | Year | CORE | Citations (S2) | Measured result | Complexity | Production ready | Score | Tier |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **4a. Property-based testing (fast-check) cho generator/algorithm** | Claessen & Hughes, "QuickCheck: a lightweight tool for random testing of Haskell programs" | ICFP '00 | 2000 | A | 1637 | Bài giới thiệu tool, không có so sánh defect rate | TB | Có | **84** | **A** |
-| ↳ | Goldstein, Cutler, Dickstein, Pierce, Head, "Property-Based Testing in Practice" | ICSE '24 | 2024 | A* | 66 | 30 phỏng vấn tại Jane Street: PBT giá trị nhất với code phức tạp; khó nhất là viết property + generator và đánh giá hiệu quả test. Định tính | — | — | — | — |
-| ↳ tool | fast-check docs | Official docs | 2026 | N/A | N/A | Shrinking, replay bằng seed, chạy trong Vitest | — | — | — | — |
-| **4b. Kim tự tháp nghiêng về unit trên core thuần; E2E Playwright chỉ smoke; không pixel-diff WebGL trong CI** | Romano et al., "An Empirical Analysis of UI-Based Flaky Tests" | ICSE '21 | 2021 | A* | 66 | 235 flaky UI test / 62 dự án: Async Wait 45.1% (web 52.0% vs mobile 32.5%), Environment 18.7%, Test Runner API 17.0%, Test Script Logic 19.1%. Cách sửa phổ biến: Remove Test 31.1% | Thấp | Có | **84** | **A** |
-| ↳ | Luo, Hariri, Eloussi, Marinov, "An empirical analysis of flaky tests" | FSE '14 | 2014 | A* | 578 | 201 commit / 51 dự án; top 3 nguyên nhân: Async Wait, Concurrency, Test Order Dependency. Tỷ lệ % từng loại: **Chưa xác minh được** | — | — | — | — |
-| ↳ | Playwright docs, Visual comparisons | Official docs | 2026 | N/A | N/A | "Browser rendering can vary based on the host OS, version, settings, hardware…" kể cả headless; baseline đặt tên theo browser + platform | — | — | — | — |
-| ↳ | Google Testing Blog, "Just Say No to More End-to-End Tests" (M. Wacker) | Engineering blog | 2015 | N/A | N/A | Tỷ lệ 70/20/10 chỉ thấy qua phần comment của trang: **xác minh một phần** | — | — | — | — |
-| **4c. CI trên mọi PR, trunk-based, build+test < ~10 phút** | DORA capability "Continuous integration" (dora.dev) | Industry research | 2016–2024 | N/A | N/A | DORA: merge vào trunk ít nhất hằng ngày, test phản hồi trong vài phút, build tối đa ~10 phút (DORA 2018), sửa build hỏng là ưu tiên số 1. Benchmark 4 keys 2024: **Chưa xác minh được** | Thấp | Có | **87** | **A** |
-| ↳ | Hilton et al., "Usage, costs, and benefits of continuous integration in open-source projects" | ASE '16 | 2016 | A* | 441 | 34 544 dự án, 1 529 291 build, survey 442 dev: có bằng chứng CI giúp release thường xuyên hơn | — | — | — | — |
-| ↳ | Zhao et al., "The impact of continuous integration on other software development practices" | ASE '17 | 2017 | A* | 205 | Kết quả "nuanced" hơn các claim trước đó — không phải mọi lợi ích đều rõ | — | — | — | — |
-| 4d. Mutation testing (StrykerJS) cho `galaxy-engine` | Just et al., "Are mutants a valid substitute for real faults in software testing?" | FSE '14 | 2014 | A* | 748 | 357 real fault / 5 app / 321 000 LOC: mutant detection tương quan có ý nghĩa thống kê với real fault detection, độc lập với coverage | TB–Cao | Có | **76** | **B** |
-| ↳ | Petrović, Ivanković, Fraser, Just, "Does Mutation Testing Improve Testing Practices?" | ICSE '21 | 2021 | A* | 80 | 14 730 562 mutant; exposure ↔ số test hunk: Spearman rs = 0.9; 1 043/1 502 (70%) bug high-priority coupled với mutant | — | — | — | — |
-| ↳ | Petrović & Ivanković, "State of Mutation Testing at Google" | ICSE-SEIP '18 | 2018 | A* (ICSE) | 131 | Dùng bởi 6 000 engineer trong code review; chỉ mutate dòng thay đổi để giảm chi phí | — | — | — | — |
-| 4e. Golden/snapshot test output engine (seed + fixture cố định) | Vitest snapshot | Official docs | — | N/A | N/A | **Chưa xác minh được** paper đo hiệu quả | Rất thấp | Có | **72** | **B** |
-| 4f. Testing Trophy (integration-heavy) | Không tìm được nguồn peer-reviewed | — | — | — | — | **Chưa xác minh được** | — | — | **60** | **C** |
-| 4g. Pixel screenshot diff WebGL trong CI | Playwright docs; Romano et al. | — | — | — | — | Rendering phụ thuộc OS/GPU → nguồn flaky dạng Environment (18.7%) | TB | Có | **52** | **C** |
+| **4a. Property-based testing (fast-check) for the generator/algorithms** | Claessen & Hughes, "QuickCheck: a lightweight tool for random testing of Haskell programs" | ICFP '00 | 2000 | A | 1637 | The paper introduces the tool, with no defect rate comparison | Medium | Yes | **84** | **A** |
+| ↳ | Goldstein, Cutler, Dickstein, Pierce, Head, "Property-Based Testing in Practice" | ICSE '24 | 2024 | A* | 66 | 30 interviews at Jane Street: PBT is most valuable for complex code; the hardest parts are writing properties + generators and evaluating test effectiveness. Qualitative | — | — | — | — |
+| ↳ tool | fast-check docs | Official docs | 2026 | N/A | N/A | Shrinking, replay by seed, runs in Vitest | — | — | — | — |
+| **4b. Pyramid skewed toward unit tests on the pure core; Playwright E2E smoke only; no WebGL pixel-diff in CI** | Romano et al., "An Empirical Analysis of UI-Based Flaky Tests" | ICSE '21 | 2021 | A* | 66 | 235 flaky UI tests / 62 projects: Async Wait 45.1% (web 52.0% vs mobile 32.5%), Environment 18.7%, Test Runner API 17.0%, Test Script Logic 19.1%. Most common fix: Remove Test 31.1% | Low | Yes | **84** | **A** |
+| ↳ | Luo, Hariri, Eloussi, Marinov, "An empirical analysis of flaky tests" | FSE '14 | 2014 | A* | 578 | 201 commits / 51 projects; top 3 causes: Async Wait, Concurrency, Test Order Dependency. Percentage for each category: **Not verified** | — | — | — | — |
+| ↳ | Playwright docs, Visual comparisons | Official docs | 2026 | N/A | N/A | "Browser rendering can vary based on the host OS, version, settings, hardware…" even headless; baselines are named by browser + platform | — | — | — | — |
+| ↳ | Google Testing Blog, "Just Say No to More End-to-End Tests" (M. Wacker) | Engineering blog | 2015 | N/A | N/A | The 70/20/10 ratio was seen only through the page's comment section: **partially verified** | — | — | — | — |
+| **4c. CI on every PR, trunk-based, build+test < ~10 minutes** | DORA capability "Continuous integration" (dora.dev) | Industry research | 2016–2024 | N/A | N/A | DORA: merge into trunk at least daily, tests give feedback within a few minutes, builds take at most ~10 minutes (DORA 2018), fixing a broken build is priority number 1. 2024 four keys benchmark: **Not verified** | Low | Yes | **87** | **A** |
+| ↳ | Hilton et al., "Usage, costs, and benefits of continuous integration in open-source projects" | ASE '16 | 2016 | A* | 441 | 34 544 projects, 1 529 291 builds, survey of 442 devs: there is evidence that CI helps release more frequently | — | — | — | — |
+| ↳ | Zhao et al., "The impact of continuous integration on other software development practices" | ASE '17 | 2017 | A* | 205 | Results more "nuanced" than earlier claims — not every benefit is clear-cut | — | — | — | — |
+| 4d. Mutation testing (StrykerJS) for `galaxy-engine` | Just et al., "Are mutants a valid substitute for real faults in software testing?" | FSE '14 | 2014 | A* | 748 | 357 real faults / 5 apps / 321 000 LOC: mutant detection correlates statistically significantly with real fault detection, independent of coverage | Medium–High | Yes | **76** | **B** |
+| ↳ | Petrović, Ivanković, Fraser, Just, "Does Mutation Testing Improve Testing Practices?" | ICSE '21 | 2021 | A* | 80 | 14 730 562 mutants; exposure ↔ number of test hunks: Spearman rs = 0.9; 1 043/1 502 (70%) of high-priority bugs coupled with mutants | — | — | — | — |
+| ↳ | Petrović & Ivanković, "State of Mutation Testing at Google" | ICSE-SEIP '18 | 2018 | A* (ICSE) | 131 | Used by 6 000 engineers in code review; mutates only changed lines to reduce cost | — | — | — | — |
+| 4e. Golden/snapshot tests of the engine output (fixed seed + fixtures) | Vitest snapshot | Official docs | — | N/A | N/A | A paper measuring effectiveness is **Not verified** | Very low | Yes | **72** | **B** |
+| 4f. Testing Trophy (integration-heavy) | No peer-reviewed source found | — | — | — | — | **Not verified** | — | — | **60** | **C** |
+| 4g. WebGL pixel screenshot diff in CI | Playwright docs; Romano et al. | — | — | — | — | Rendering depends on OS/GPU → a source of Environment-type flakiness (18.7%) | Medium | Yes | **52** | **C** |
 
 Breakdown: 4a 19/15/13/11/15/7/4 · 4b 17/16/14/11/14/8/4 · 4c 17/16/15/11/15/9/4 · 4d 19/18/11/10/11/5/2 · 4e 9/8/14/11/15/10/5.
 
@@ -99,15 +99,15 @@ Breakdown: 4a 19/15/13/11/15/7/4 · 4b 17/16/14/11/14/8/4 · 4c 17/16/15/11/15/9
 
 | Method | Paper/Source | Venue | Year | CORE | Citations (S2) | Measured result | Complexity | Production ready | Score | Tier |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **5a. Node.js runtime (Fluid compute) cho mọi Route Handler; không dùng Edge runtime** | Vercel docs: Edge Runtime (cập nhật 2026-12-14), Fluid compute (2026-11-19) | Official docs | 2026 | N/A | N/A | "Vercel recommends migrating to Node.js for improved performance and reliability"; từ Next.js 16.3 `runtime = 'edge'` deprecated; Edge code size Hobby 1 MB; Fluid: bytecode caching (Node 20+, chỉ production), pre-warming, in-function concurrency, bật mặc định cho project mới từ 2025-04-23. Không có số p50/p95 cold start trong docs | Rất thấp | Có | **85** | **A** |
-| ↳ | Wang et al., "Peeking Behind the Curtains of Serverless Platforms" | USENIX ATC '18 | 2018 | A | Chưa xác minh được | >50 000 function instance trên AWS Lambda/Azure/GCF. Số cold start cụ thể: **Chưa xác minh được** | — | — | — | — |
-| ↳ | Shahrad et al., "Serverless in the Wild" | USENIX ATC '20 | 2020 | A | 1074 | Chỉ xác minh metadata; số liệu: **Chưa xác minh được** | — | — | — | — |
-| **5b. Bảo vệ GitHub token + chống abuse theo OWASP API Top 10 2023** (token chỉ ở server env, validate username, rate limit/IP bằng `@upstash/ratelimit`, giới hạn fan-out) | OWASP API Security Top 10 2023 (API4 Unrestricted Resource Consumption, API7 SSRF, API8 Security Misconfiguration, API10 Unsafe Consumption of APIs) | OWASP | 2023 | N/A | N/A | Không có số đo. Ràng buộc cứng đã xác minh: GitHub REST PAT 5 000 req/giờ, unauthenticated 60/giờ, secondary limit 100 concurrent, 900 points/phút REST, 2 000 points/phút GraphQL; Upstash Redis free 500K command/tháng, 250 MB, 1 database | Thấp | Có | **82** | **A** |
-| 5c. Structured log + 3 SLI/SLO tối thiểu (availability, latency p50/p95/p99, GitHub quota còn lại) | Google SRE Book ch.4 "Service Level Objectives" (Jones, Wilkes, Murphy, Smith) | Sách (O'Reilly) | 2016 | N/A | Chưa xác minh được | Hướng dẫn: dùng percentile thay vì mean; càng ít SLO càng tốt. Ràng buộc: Vercel Hobby runtime log chỉ giữ 1 giờ, Drains không có trên Hobby | Thấp | Có | **78** | **B** |
-| 5d. OpenTelemetry tracing (`instrumentation.ts` + `@vercel/otel`) | Next.js docs "OpenTelemetry" (2026-12-04) | Official docs | 2026 | N/A | N/A | Next.js tự instrument span root, route handler, `fetch`. Cần backend nhận trace — Hobby không có Drains | TB | Có | **70** | **B** |
-| 5e. OpenSSF Scorecard action + CONTRIBUTING + good-first-issue | Zahan et al., "OpenSSF Scorecard: On the Path Toward Ecosystem-Wide Automated Security Metrics" | IEEE Security & Privacy | 2023 | N/A (magazine) | 46 | 18 check, mỗi check 0–10. Số liệu npm/PyPI chi tiết: **Chưa xác minh được** từ full text | Thấp | Có | **72** | **B** |
-| ↳ | Tan, Zhou, Sun, "A first look at good first issues on GitHub" | ESEC/FSE '20 | 2020 | A* | 74 | 9 368 GFI / 816 dự án: GFI thường mất nhiều ngày hơn issue thường để giải quyết; gần một nửa GFI **không** do newcomer giải quyết | — | — | — | — |
-| 5f. Health check `/api/health` | Vercel/Next.js | — | — | N/A | N/A | Không có số đo | Rất thấp | Có | **71** | **B** |
+| **5a. Node.js runtime (Fluid compute) for every Route Handler; do not use the Edge runtime** | Vercel docs: Edge Runtime (updated 2026-12-14), Fluid compute (2026-11-19) | Official docs | 2026 | N/A | N/A | "Vercel recommends migrating to Node.js for improved performance and reliability"; from Next.js 16.3 `runtime = 'edge'` is deprecated; Edge code size on Hobby 1 MB; Fluid: bytecode caching (Node 20+, production only), pre-warming, in-function concurrency, enabled by default for new projects since 2025-04-23. No p50/p95 cold start figures in the docs | Very low | Yes | **85** | **A** |
+| ↳ | Wang et al., "Peeking Behind the Curtains of Serverless Platforms" | USENIX ATC '18 | 2018 | A | Not verified | >50 000 function instances on AWS Lambda/Azure/GCF. Specific cold start figures: **Not verified** | — | — | — | — |
+| ↳ | Shahrad et al., "Serverless in the Wild" | USENIX ATC '20 | 2020 | A | 1074 | Only the metadata was verified; figures: **Not verified** | — | — | — | — |
+| **5b. Protect the GitHub token + prevent abuse per OWASP API Top 10 2023** (token only in server env, validate username, rate limit/IP with `@upstash/ratelimit`, limit fan-out) | OWASP API Security Top 10 2023 (API4 Unrestricted Resource Consumption, API7 SSRF, API8 Security Misconfiguration, API10 Unsafe Consumption of APIs) | OWASP | 2023 | N/A | N/A | No measurements. Verified hard constraints: GitHub REST PAT 5 000 req/hour, unauthenticated 60/hour, secondary limit 100 concurrent, 900 points/minute REST, 2 000 points/minute GraphQL; Upstash Redis free 500K commands/month, 250 MB, 1 database | Low | Yes | **82** | **A** |
+| 5c. Structured logs + 3 minimal SLIs/SLOs (availability, latency p50/p95/p99, remaining GitHub quota) | Google SRE Book ch.4 "Service Level Objectives" (Jones, Wilkes, Murphy, Smith) | Book (O'Reilly) | 2016 | N/A | Not verified | Guidance: use percentiles instead of the mean; the fewer SLOs the better. Constraints: Vercel Hobby runtime logs are kept for only 1 hour, Drains are not available on Hobby | Low | Yes | **78** | **B** |
+| 5d. OpenTelemetry tracing (`instrumentation.ts` + `@vercel/otel`) | Next.js docs "OpenTelemetry" (2026-12-04) | Official docs | 2026 | N/A | N/A | Next.js instruments the root span, route handlers and `fetch` automatically. Needs a backend to receive traces — Hobby has no Drains | Medium | Yes | **70** | **B** |
+| 5e. OpenSSF Scorecard action + CONTRIBUTING + good-first-issue | Zahan et al., "OpenSSF Scorecard: On the Path Toward Ecosystem-Wide Automated Security Metrics" | IEEE Security & Privacy | 2023 | N/A (magazine) | 46 | 18 checks, each scored 0–10. Detailed npm/PyPI figures: **Not verified** from the full text | Low | Yes | **72** | **B** |
+| ↳ | Tan, Zhou, Sun, "A first look at good first issues on GitHub" | ESEC/FSE '20 | 2020 | A* | 74 | 9 368 GFIs / 816 projects: GFIs usually take more days to resolve than ordinary issues; nearly half of GFIs are **not** resolved by newcomers | — | — | — | — |
+| 5f. Health check `/api/health` | Vercel/Next.js | — | — | N/A | N/A | No measurements | Very low | Yes | **71** | **B** |
 
 Breakdown: 5a 15/13/15/12/15/10/5 · 5b 15/12/15/13/15/8/4 · 5c 14/10/15/9/15/10/5 · 5d 13/9/14/7/14/8/5 · 5e 15/12/13/6/14/8/4.
 
@@ -115,12 +115,12 @@ Breakdown: 5a 15/13/15/12/15/10/5 · 5b 15/12/15/13/15/8/4 · 5c 14/10/15/9/15/1
 
 | Method | Paper/Source | Venue | Year | CORE | Citations | Measured result | Complexity | Production ready | Score | Tier |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **6a. Redis-only (Upstash): cache payload + sorted set cho `/api/explore`** | Upstash pricing; Ghemawat et al. §8.4 ("postponing the decision") | Official docs / HotOS '23 | 2026 / 2023 | N/A / A | N/A / 27 | Free: 250 MB, 500K command/tháng, 10 GB bandwidth, 1 database | Rất thấp | Có | **80** | **A** |
-| 6b. Time Machine suy ra từ lịch sử GitHub (created_at, pushed_at, contributions theo năm), không lưu snapshot | GitHub API | Official docs | — | N/A | N/A | **Chưa xác minh được** trong phiên này (chưa fetch docs GraphQL `contributionsCollection(from,to)`) | Thấp | Có | **73** | **B** |
-| 6c. GitHub Actions `schedule` làm cron | GitHub docs "Events that trigger workflows" | Official docs | 2026 | N/A | N/A | Interval ngắn nhất 5 phút; có thể bị delay/drop khi tải cao; public repo bị tự tắt sau 60 ngày không hoạt động | Thấp | Có | **72** | **B** |
-| 6d. Vercel Cron Jobs (Hobby) | Vercel docs (2026-11-05) | Official docs | 2026 | N/A | N/A | Hobby: tối đa 1 lần/ngày, độ chính xác trong vòng 1 giờ; Cron Jobs là "legacy", sẽ chuyển sang Schedules | Rất thấp | Có (legacy) | **70** | **B** |
-| 6e. Postgres (Neon free) ngay từ MVP | Neon pricing | Official docs | 2026 | N/A | N/A | Free: 1 GB/project, 100 CU-hours/project/tháng, suspend sau 5 phút idle, wake "few hundred ms" | TB | Có | **62** | **C** |
-| 6f. Queue/background worker (QStash, Vercel Workflows/Queues) | Vercel docs | Official docs | 2026 | N/A | N/A | Function duration Hobby 300 s; `waitUntil` cho việc sau response; Workflow Events Hobby 50 000/tháng | TB–Cao | Có | **55** | **C** |
+| **6a. Redis-only (Upstash): payload cache + sorted set for `/api/explore`** | Upstash pricing; Ghemawat et al. §8.4 ("postponing the decision") | Official docs / HotOS '23 | 2026 / 2023 | N/A / A | N/A / 27 | Free: 250 MB, 500K commands/month, 10 GB bandwidth, 1 database | Very low | Yes | **80** | **A** |
+| 6b. Time Machine derived from GitHub history (created_at, pushed_at, contributions per year), no stored snapshots | GitHub API | Official docs | — | N/A | N/A | **Not verified** in this session (the GraphQL `contributionsCollection(from,to)` docs were not fetched) | Low | Yes | **73** | **B** |
+| 6c. GitHub Actions `schedule` as cron | GitHub docs "Events that trigger workflows" | Official docs | 2026 | N/A | N/A | Shortest interval 5 minutes; may be delayed/dropped under high load; on a public repo it is disabled automatically after 60 days of inactivity | Low | Yes | **72** | **B** |
+| 6d. Vercel Cron Jobs (Hobby) | Vercel docs (2026-11-05) | Official docs | 2026 | N/A | N/A | Hobby: at most once/day, accuracy within 1 hour; Cron Jobs are "legacy" and will move to Schedules | Very low | Yes (legacy) | **70** | **B** |
+| 6e. Postgres (Neon free) right from the MVP | Neon pricing | Official docs | 2026 | N/A | N/A | Free: 1 GB/project, 100 CU-hours/project/month, suspends after 5 minutes idle, wakes in a "few hundred ms" | Medium | Yes | **62** | **C** |
+| 6f. Queue/background worker (QStash, Vercel Workflows/Queues) | Vercel docs | Official docs | 2026 | N/A | N/A | Function duration on Hobby 300 s; `waitUntil` for work after the response; Workflow Events on Hobby 50 000/month | Medium–High | Yes | **55** | **C** |
 
 Breakdown: 6a 12/11/14/13/15/10/5 · 6b 10/9/12/13/15/9/5 · 6c 11/9/14/10/14/9/5 · 6d 11/9/13/9/14/10/4 · 6e 12/10/14/8/9/6/3 · 6f 11/9/13/7/7/5/3.
 
@@ -128,250 +128,250 @@ Breakdown: 6a 12/11/14/13/15/10/5 · 6b 10/9/12/13/15/9/5 · 6c 11/9/14/10/14/9/
 
 ## 3. Verification log
 
-| Paper / Source | Cách xác minh | Kết quả |
+| Paper / Source | How it was verified | Result |
 |---|---|---|
-| Ghemawat et al., HotOS '23 | Semantic Scholar API (DOI) + đọc PDF tác giả `pages.cs.wisc.edu/~rgrandl/papers/ms.pdf` (trang 1–6) | Title, authors, venue, DOI 10.1145/3593856.3595909, Table 2 và số 15×/9× khớp. Code: `github.com/ServiceWeaver` (ghi trong paper). ACM DL trả 403 |
-| Blinowski et al., IEEE Access 2022 | S2 API + abstract từ OpenAlex API | Metadata + 4 findings trong abstract khớp. Full text chưa đọc; trang mostwiedzy chặn bot |
-| Potvin & Levenberg, CACM 2016 | S2 API + OpenAlex | Metadata khớp. Chưa đọc full text |
-| Jaspan et al., ICSE-SEIP 2018 | S2 API + OpenAlex (abstract) | **Lệch tiêu đề**: S2/OpenAlex ghi "…: A Case Study at Google", không phải "a survey of software engineers at Google" như đề bài. S2 ghi năm 2017, OpenAlex/venue là 2018. research.google 404, IEEE Xplore trả trang rỗng |
-| Brito et al., Monorepos MLR | Trang arXiv 1810.09477 + S2 | Metadata khớp; venue VEM 2018 theo arXiv |
-| Parnas 1972 | S2 API | Metadata khớp; chưa đọc lại full text |
-| Cockburn 2005 | Trang `alistair.cockburn.us/hexagonal-architecture` | Title, tác giả, HaT TR 2005.02 khớp |
-| Mo et al., TSE | S2 API + OpenAlex abstract | Metadata + findings abstract khớp. Năm: DOI 2019, S2 ghi 2021 (issue) |
-| Le et al., ICSA 2018 | S2 API + OpenAlex abstract | Khớp |
-| MacCormack & Sturtevant, JSS 2016 | S2 API (metadata) | Abstract và số liệu **Chưa xác minh được** |
-| Gao, Bird, Barr, ICSE 2017 | S2 API + kết quả search trỏ tới IEEE Xplore và PDF UCL | Metadata khớp; 15%, 59/58 trên 400 bug lấy qua tóm tắt search, chưa mở PDF |
-| Ray et al., FSE 2014 | S2 API | Metadata khớp |
-| Berger et al., TOPLAS 2019 | S2 API + OpenAlex abstract | Khớp (11 → 4 ngôn ngữ) |
-| Claessen & Hughes, ICFP 2000 | S2 API | Metadata khớp |
-| Goldstein et al., ICSE 2024 | S2 API + tóm tắt search (trang UPenn, researchr) | Metadata khớp; "30 interviews" qua tóm tắt, PDF chưa đọc |
-| Romano et al., ICSE 2021 | S2 API + arXiv abs + ar5iv full text | Khớp. Lưu ý: text ghi Async Wait 105, bảng cộng ra 106 (45.1%) |
-| Luo et al., FSE 2014 | S2 API + OpenAlex abstract | 201 commit / 51 dự án khớp. % từng category **Chưa xác minh được** (PDF timeout) |
-| Just et al., FSE 2014 | S2 API + OpenAlex abstract | Khớp |
-| Petrović et al., ICSE 2021 | S2 API + ar5iv 2103.07189 | Khớp |
-| Petrović & Ivanković, ICSE-SEIP 2018 | S2 API + OpenAlex abstract | Khớp. S2 ghi năm 2017 |
-| Hilton et al., ASE 2016; Zhao et al., ASE 2017 | S2 API + OpenAlex abstract | Khớp |
-| Memon et al., ICSE-SEIP 2017 | S2 API | Chỉ metadata |
-| Wang et al., USENIX ATC 2018 | Trang usenix.org | Title, authors, pages 133–146 khớp. S2 title-match lỗi → citation **Chưa xác minh được**. Không có DOI (USENIX) |
-| Shahrad et al., USENIX ATC 2020 | S2 title match | Chỉ metadata; S2 gắn DOI arXiv 10.48550/arXiv.2003.03423 |
-| Zahan et al., IEEE S&P 2023 | S2 API + arXiv abs 2208.03412 | Metadata khớp; S2 ghi năm 2022 (arXiv). Số liệu chi tiết chưa đọc |
-| Tan, Zhou, Sun, FSE 2020 | S2 API + OpenAlex abstract | Khớp |
+| Ghemawat et al., HotOS '23 | Semantic Scholar API (DOI) + read the authors' PDF `pages.cs.wisc.edu/~rgrandl/papers/ms.pdf` (pages 1–6) | Title, authors, venue, DOI 10.1145/3593856.3595909, Table 2 and the 15×/9× figures match. Code: `github.com/ServiceWeaver` (stated in the paper). ACM DL returned 403 |
+| Blinowski et al., IEEE Access 2022 | S2 API + abstract from the OpenAlex API | Metadata + the 4 findings in the abstract match. Full text not read; the mostwiedzy page blocks bots |
+| Potvin & Levenberg, CACM 2016 | S2 API + OpenAlex | Metadata matches. Full text not read |
+| Jaspan et al., ICSE-SEIP 2018 | S2 API + OpenAlex (abstract) | **Title mismatch**: S2/OpenAlex record "…: A Case Study at Google", not "a survey of software engineers at Google" as in the brief. S2 records the year 2017, OpenAlex/venue say 2018. research.google 404, IEEE Xplore returned an empty page |
+| Brito et al., Monorepos MLR | arXiv page 1810.09477 + S2 | Metadata matches; venue VEM 2018 per arXiv |
+| Parnas 1972 | S2 API | Metadata matches; full text not re-read |
+| Cockburn 2005 | Page `alistair.cockburn.us/hexagonal-architecture` | Title, author, HaT TR 2005.02 match |
+| Mo et al., TSE | S2 API + OpenAlex abstract | Metadata + abstract findings match. Year: DOI 2019, S2 records 2021 (issue) |
+| Le et al., ICSA 2018 | S2 API + OpenAlex abstract | Match |
+| MacCormack & Sturtevant, JSS 2016 | S2 API (metadata) | Abstract and figures **Not verified** |
+| Gao, Bird, Barr, ICSE 2017 | S2 API + search results pointing to IEEE Xplore and the UCL PDF | Metadata matches; 15%, 59/58 out of 400 bugs taken from the search summary, the PDF was not opened |
+| Ray et al., FSE 2014 | S2 API | Metadata matches |
+| Berger et al., TOPLAS 2019 | S2 API + OpenAlex abstract | Match (11 → 4 languages) |
+| Claessen & Hughes, ICFP 2000 | S2 API | Metadata matches |
+| Goldstein et al., ICSE 2024 | S2 API + search summary (UPenn page, researchr) | Metadata matches; "30 interviews" via the summary, PDF not read |
+| Romano et al., ICSE 2021 | S2 API + arXiv abs + ar5iv full text | Match. Note: the text says Async Wait 105, the table adds up to 106 (45.1%) |
+| Luo et al., FSE 2014 | S2 API + OpenAlex abstract | 201 commits / 51 projects match. Percentage per category **Not verified** (PDF timeout) |
+| Just et al., FSE 2014 | S2 API + OpenAlex abstract | Match |
+| Petrović et al., ICSE 2021 | S2 API + ar5iv 2103.07189 | Match |
+| Petrović & Ivanković, ICSE-SEIP 2018 | S2 API + OpenAlex abstract | Match. S2 records the year 2017 |
+| Hilton et al., ASE 2016; Zhao et al., ASE 2017 | S2 API + OpenAlex abstract | Match |
+| Memon et al., ICSE-SEIP 2017 | S2 API | Metadata only |
+| Wang et al., USENIX ATC 2018 | usenix.org page | Title, authors, pages 133–146 match. S2 title match failed → citations **Not verified**. No DOI (USENIX) |
+| Shahrad et al., USENIX ATC 2020 | S2 title match | Metadata only; S2 attaches the arXiv DOI 10.48550/arXiv.2003.03423 |
+| Zahan et al., IEEE S&P 2023 | S2 API + arXiv abs 2208.03412 | Metadata matches; S2 records the year 2022 (arXiv). Detailed figures not read |
+| Tan, Zhou, Sun, FSE 2020 | S2 API + OpenAlex abstract | Match |
 | CORE rank | `portal.core.edu.au/conf-ranks` (CORE2023) | ICSE A*, FSE A*, ASE A*, HotOS A, ICFP A, ISSTA A, USENIX ATC A, ICSA A |
-| Vercel docs (Edge runtime, Fluid compute, Cron usage, Hobby plan, Remote Caching) | Fetch trực tiếp, có `lastUpdated` 2026-11/12 | Khớp như đã trích |
-| Next.js OpenTelemetry guide | Fetch trực tiếp (2026-12-04) | Khớp |
-| Turborepo caching + boundaries | Fetch `turborepo.dev` | Khớp; boundaries "experimental" |
-| GitHub REST rate limits; Actions `schedule` | Fetch docs.github.com | Khớp |
-| Upstash Redis pricing; `@upstash/ratelimit` overview | Fetch upstash.com | Free tier khớp; thuật toán rate limit và số command/lần check không có trên trang overview |
-| Neon pricing | Fetch neon.com/pricing | Khớp |
-| OWASP API Top 10 2023 | Fetch api-security.owasp.org | Danh sách khớp |
-| OpenSSF Scorecard README | Fetch github.com/ossf/scorecard | Danh sách check + risk khớp |
-| Playwright visual comparisons; fast-check; Zod JSON Schema; dependency-cruiser | Fetch docs chính thức | Khớp |
-| Segment "Goodbye Microservices" | Fetch twilio.com blog | Khớp |
-| Shopify "Deconstructing the Monolith" | Fetch shopify.engineering | Khớp |
-| Prime Video blog | URL gốc 301 về aboutamazon.com | Chỉ có nguồn thứ cấp (InfoQ) → **Chưa xác minh được từ nguồn gốc** |
-| Google Testing Blog (2015, 2016) | Fetch — phần body không trả về | 70/20/10 chỉ thấy qua comment; số liệu flaky 2016 **Chưa xác minh được** |
-| DORA | Fetch `dora.dev/capabilities/continuous-integration` | Khớp. Report 2024 và sách Accelerate: chưa đọc |
-| Google SRE Book ch.4 | Fetch sre.google | Khớp |
+| Vercel docs (Edge runtime, Fluid compute, Cron usage, Hobby plan, Remote Caching) | Fetched directly, with `lastUpdated` 2026-11/12 | Match as cited |
+| Next.js OpenTelemetry guide | Fetched directly (2026-12-04) | Match |
+| Turborepo caching + boundaries | Fetched `turborepo.dev` | Match; boundaries "experimental" |
+| GitHub REST rate limits; Actions `schedule` | Fetched docs.github.com | Match |
+| Upstash Redis pricing; `@upstash/ratelimit` overview | Fetched upstash.com | Free tier matches; the rate limit algorithm and the number of commands per check are not on the overview page |
+| Neon pricing | Fetched neon.com/pricing | Match |
+| OWASP API Top 10 2023 | Fetched api-security.owasp.org | List matches |
+| OpenSSF Scorecard README | Fetched github.com/ossf/scorecard | List of checks + risks matches |
+| Playwright visual comparisons; fast-check; Zod JSON Schema; dependency-cruiser | Fetched the official docs | Match |
+| Segment "Goodbye Microservices" | Fetched twilio.com blog | Match |
+| Shopify "Deconstructing the Monolith" | Fetched shopify.engineering | Match |
+| Prime Video blog | The original URL 301s to aboutamazon.com | Only a secondary source (InfoQ) → **Not verified from the original source** |
+| Google Testing Blog (2015, 2016) | Fetched — the body was not returned | 70/20/10 seen only through comments; the 2016 flaky figures are **Not verified** |
+| DORA | Fetched `dora.dev/capabilities/continuous-integration` | Match. The 2024 report and the book Accelerate: not read |
+| Google SRE Book ch.4 | Fetched sre.google | Match |
 
-Không tra được: Google Scholar citation; official benchmark/code của hầu hết paper (ghi rõ ở mục References).
+Could not be looked up: Google Scholar citations; official benchmarks/code for most papers (stated explicitly in the References section).
 
 ---
 
-## 4. Recommended methods + repo mapping (chỉ S/A)
+## 4. Recommended methods + repo mapping (S/A only)
 
-Thứ tự theo tỷ lệ lợi ích/công sức cho MVP 30 ngày.
+Ordered by benefit/effort ratio for the 30-day MVP.
 
-### R1 — Modular monolith, một deployable (1a, 90, S)
+### R1 — Modular monolith, one deployable (1a, 90, S)
 
-- **Problem:** quyết định "không microservices".
-- **Evidence:** HotOS '23 (28 vs 78 cores, 2.66 vs 5.47 ms; co-locate: 9 cores, 0.38 ms); Blinowski 2022 (monolith nhanh hơn trên 1 máy); Segment, Shopify. Ghemawat §8.4: viết single binary trước, hoãn quyết định tách.
-- **Áp dụng tại:** `apps/web/app/api/**/route.ts` là backend duy nhất. Không tạo `apps/api`, `apps/worker`.
-- **Steps:** (1) mọi logic nghiệp vụ nằm trong package và được Route Handler gọi như function call; (2) không gọi HTTP nội bộ giữa các route; (3) ghi ADR ngắn trong `docs/` nêu điều kiện tách (xem R9).
-- **Expected benefit:** không có network hop nội bộ, một pipeline CI/CD. Con số cho GitGalaxy: **Estimated impact** — không có benchmark riêng.
-- **Risk/trade-off:** fault isolation kém (Segment); một route nặng có thể ăn hết 4 CPU-hrs Active CPU/tháng của Hobby. Migration risk: không. Operational/cost: $0.
-- **Đo:** p50/p95/p99 latency theo route, Active CPU-hrs/tháng trên dashboard Vercel.
+- **Problem:** the "no microservices" decision.
+- **Evidence:** HotOS '23 (28 vs 78 cores, 2.66 vs 5.47 ms; co-located: 9 cores, 0.38 ms); Blinowski 2022 (the monolith is faster on 1 machine); Segment, Shopify. Ghemawat §8.4: write a single binary first, postpone the decision to split.
+- **Applied at:** `apps/web/app/api/**/route.ts` is the only backend. Do not create `apps/api`, `apps/worker`.
+- **Steps:** (1) all business logic lives in packages and is called by Route Handlers as function calls; (2) no internal HTTP calls between routes; (3) write a short ADR in `docs/` stating the conditions for splitting (see R9).
+- **Expected benefit:** no internal network hops, one CI/CD pipeline. Figures for GitGalaxy: **Estimated impact** — there is no dedicated benchmark.
+- **Risk/trade-off:** poor fault isolation (Segment); one heavy route can eat up all 4 CPU-hrs of Active CPU/month on Hobby. Migration risk: none. Operational/cost: $0.
+- **Measure:** p50/p95/p99 latency per route, Active CPU-hrs/month on the Vercel dashboard.
 
-### R2 — CI trên mọi PR, trunk-based, dưới ~10 phút (4c, 87, A)
+### R2 — CI on every PR, trunk-based, under ~10 minutes (4c, 87, A)
 
-- **Evidence:** DORA (build ≤ ~10 phút, merge hằng ngày, sửa build hỏng trước); Hilton ASE '16; Zhao ASE '17 (lợi ích có sắc thái, không tuyệt đối).
-- **Áp dụng tại:** `.github/workflows/ci.yml`.
-- **Steps:** một job: `pnpm install --frozen-lockfile` → typecheck → lint → `vitest run` → build; job Playwright smoke riêng chỉ chạy khi `apps/web` thay đổi. Branch protection yêu cầu CI xanh.
-- **Expected benefit:** phát hiện regression trước merge. **Estimated impact**: CI 2–4 phút ở quy mô MVP.
-- **Risk:** GitHub Actions free cho public repo; flaky E2E làm mất niềm tin → xem R4.
-- **Đo:** CI duration p50/p95, tỷ lệ run đỏ trên `main`, thời gian sửa build hỏng.
+- **Evidence:** DORA (build ≤ ~10 minutes, merge daily, fix broken builds first); Hilton ASE '16; Zhao ASE '17 (the benefits are nuanced, not absolute).
+- **Applied at:** `.github/workflows/ci.yml`.
+- **Steps:** one job: `pnpm install --frozen-lockfile` → typecheck → lint → `vitest run` → build; a separate Playwright smoke job that runs only when `apps/web` changes. Branch protection requires green CI.
+- **Expected benefit:** regressions are detected before merge. **Estimated impact**: CI of 2–4 minutes at MVP scale.
+- **Risk:** GitHub Actions is free for public repos; flaky E2E erodes trust → see R4.
+- **Measure:** CI duration p50/p95, rate of red runs on `main`, time to fix a broken build.
 
-### R3 — TypeScript strict + schema-first validation tại trust boundary (3a, 85, A)
+### R3 — TypeScript strict + schema-first validation at the trust boundary (3a, 85, A)
 
-- **Evidence:** Gao ICSE '17 (~15% bug public bắt được bằng type tĩnh, bảo thủ); Berger TOPLAS '19 nhắc không phóng đại; type tĩnh không kiểm được dữ liệu runtime từ GitHub/Redis → cần validate (OWASP API10:2023).
-- **Áp dụng tại:** `packages/galaxy-schema/` là nguồn sự thật duy nhất (Zod schema + `z.infer` cho `Galaxy`, `Planet`, `Moon`, `Connection`). Validate đúng 3 chỗ: (a) `packages/github-sdk/repositories.ts`, `contributions.ts` — sau khi nhận response GitHub, trước khi normalize; (b) nơi đọc cache; (c) input của `apps/web/app/api/**` (username, query param). **Không** validate bên trong `galaxy-engine` (đã tin dữ liệu sau boundary).
-- **Steps:** `strict: true` + `noUncheckedIndexedAccess` trong tsconfig gốc; schema GitHub chỉ khai báo field thực sự dùng; export JSON Schema bằng `z.toJSONSchema()` khi CLI/Action cần (hoãn tới lúc đó).
-- **Expected benefit:** lỗi shape dữ liệu hiện ở boundary thay vì thành NaN trong shader. Tỷ lệ giảm bug cho repo này: **Estimated impact**.
-- **Risk:** Zod nằm trong bundle client nếu import schema ở client → chỉ import type (`import type`) phía client. Valibot nhẹ hơn nhưng chưa xác minh.
-- **Đo:** số lỗi validation/ngày (log), số bug "undefined/NaN" lọt production (defect escape).
+- **Evidence:** Gao ICSE '17 (~15% of public bugs catchable by static types, conservative); Berger TOPLAS '19 is a reminder not to overstate; static types cannot check runtime data from GitHub/Redis → validation is needed (OWASP API10:2023).
+- **Applied at:** `packages/galaxy-schema/` is the single source of truth (Zod schemas + `z.infer` for `Galaxy`, `Planet`, `Moon`, `Connection`). Validate in exactly 3 places: (a) `packages/github-sdk/repositories.ts`, `contributions.ts` — after receiving the GitHub response, before normalizing; (b) where the cache is read; (c) the input of `apps/web/app/api/**` (username, query params). Do **not** validate inside `galaxy-engine` (data is trusted past the boundary).
+- **Steps:** `strict: true` + `noUncheckedIndexedAccess` in the root tsconfig; the GitHub schema declares only the fields actually used; export JSON Schema with `z.toJSONSchema()` when the CLI/Action needs it (postponed until then).
+- **Expected benefit:** data shape errors surface at the boundary instead of turning into NaN in a shader. Bug reduction rate for this repo: **Estimated impact**.
+- **Risk:** Zod ends up in the client bundle if schemas are imported on the client → import only types (`import type`) on the client side. Valibot is lighter but not verified.
+- **Measure:** number of validation errors/day (logs), number of "undefined/NaN" bugs that slip into production (defect escape).
 
-### R4 — Kim tự tháp test nghiêng về core thuần; E2E chỉ smoke; không pixel-diff WebGL (4b, 84, A)
+### R4 — Test pyramid skewed toward the pure core; E2E smoke only; no WebGL pixel-diff (4b, 84, A)
 
-- **Evidence:** Romano ICSE '21 (45.1% flaky UI do Async Wait, web 52.0%; 18.7% do Environment; 31.1% trường hợp "sửa" bằng cách xoá test); Playwright docs (rendering khác nhau theo OS/hardware/headless).
-- **Áp dụng tại:** test đặt cạnh code: `packages/*/src/**/*.test.ts`. `apps/web/e2e/` tối đa 2–3 smoke test. Bỏ thư mục `tests/` ở root.
-- **Steps:** (1) engine trả về scene description thuần (JSON) → assert trên dữ liệu, không trên pixel; (2) E2E: mở `/u/<fixture>`, chờ một tín hiệu DOM rõ ràng (ví dụ `data-ready` trên canvas wrapper), assert không có console error; (3) mock GitHub bằng fixture, không gọi mạng thật trong CI; (4) dùng web-first assertion của Playwright, không `waitForTimeout`.
-- **Expected benefit:** tránh nhóm nguyên nhân flaky lớn nhất. **Estimated impact** về tỷ lệ flaky.
-- **Risk:** bug thuần hình ảnh (shader sai màu) không bị bắt tự động → chấp nhận ở MVP, kiểm tra tay trước release.
-- **Đo:** flaky rate = số test pass sau retry / tổng run; thời gian job E2E.
+- **Evidence:** Romano ICSE '21 (45.1% of flaky UI tests due to Async Wait, web 52.0%; 18.7% due to Environment; 31.1% of cases "fixed" by deleting the test); Playwright docs (rendering differs by OS/hardware/headless).
+- **Applied at:** tests live next to the code: `packages/*/src/**/*.test.ts`. `apps/web/e2e/` has at most 2–3 smoke tests. Drop the `tests/` directory at the root.
+- **Steps:** (1) the engine returns a pure scene description (JSON) → assert on data, not on pixels; (2) E2E: open `/u/<fixture>`, wait for an explicit DOM signal (for example `data-ready` on the canvas wrapper), assert that there are no console errors; (3) mock GitHub with fixtures, no real network calls in CI; (4) use Playwright's web-first assertions, no `waitForTimeout`.
+- **Expected benefit:** avoids the largest group of flakiness causes. **Estimated impact** on the flaky rate.
+- **Risk:** purely visual bugs (a shader with the wrong color) are not caught automatically → accepted for the MVP, check by hand before release.
+- **Measure:** flaky rate = number of tests passing after retry / total runs; E2E job time.
 
-### R5 — Property-based testing cho generator (4a, 84, A)
+### R5 — Property-based testing for the generator (4a, 84, A)
 
-- **Evidence:** QuickCheck ICFP '00; Goldstein ICSE '24 (giá trị nhất ở code phức tạp; khó nhất là viết property/generator).
-- **Áp dụng tại:** `packages/galaxy-engine/generators/*.test.ts`, `algorithms/*.test.ts`.
-- **Steps:** chỉ 4–5 property có đòn bẩy cao: (1) determinism — cùng input + seed ⇒ output `toEqual`; (2) mọi toạ độ/bán kính hữu hạn và trong biên; (3) số planet = số repo đầu vào, không trùng id; (4) bất biến hoán vị — đảo thứ tự repo đầu vào không đổi layout (nếu thiết kế yêu cầu); (5) schema round-trip `parse(serialize(x))` bằng `x`. Thêm 2–3 golden fixture (4e) để khoá output giữa các version vì link share phụ thuộc vào đó.
-- **Điều kiện tiên quyết:** engine không dùng `Math.random()`/`Date.now()`; nhận PRNG có seed và `now` qua tham số.
-- **Expected benefit:** bắt edge case (0 repo, 1 repo, 5 000 repo, stars = 0, tên unicode). **Estimated impact**.
-- **Risk:** viết generator dữ liệu tốn công (Goldstein). Giới hạn `numRuns` để CI không chậm.
-- **Đo:** số counterexample tìm được; thời gian test engine; (sau MVP) mutation score.
+- **Evidence:** QuickCheck ICFP '00; Goldstein ICSE '24 (most valuable for complex code; the hardest part is writing properties/generators).
+- **Applied at:** `packages/galaxy-engine/generators/*.test.ts`, `algorithms/*.test.ts`.
+- **Steps:** only 4–5 high-leverage properties: (1) determinism — same input + seed ⇒ output `toEqual`; (2) every coordinate/radius is finite and within bounds; (3) number of planets = number of input repos, no duplicate ids; (4) permutation invariance — reordering the input repos does not change the layout (if the design requires it); (5) schema round-trip `parse(serialize(x))` equals `x`. Add 2–3 golden fixtures (4e) to lock the output across versions, because share links depend on it.
+- **Prerequisite:** the engine does not use `Math.random()`/`Date.now()`; it receives a seeded PRNG and `now` as parameters.
+- **Expected benefit:** catches edge cases (0 repos, 1 repo, 5 000 repos, stars = 0, unicode names). **Estimated impact**.
+- **Risk:** writing data generators takes effort (Goldstein). Limit `numRuns` so CI does not slow down.
+- **Measure:** number of counterexamples found; engine test time; (after the MVP) mutation score.
 
-### R6 — Node.js runtime cho mọi Route Handler (5a, 85, A)
+### R6 — Node.js runtime for every Route Handler (5a, 85, A)
 
-- **Evidence:** Vercel docs 2026-12: khuyến nghị chuyển sang Node.js; `runtime = 'edge'` deprecated từ Next.js 16.3; Edge code size Hobby 1 MB; Fluid compute giảm cold start (bytecode cache, pre-warming, concurrency).
-- **Áp dụng tại:** `apps/web/app/api/**/route.ts` — **không** export `runtime`. Không viết code phụ thuộc Edge.
-- **Steps:** để mặc định; giữ function nhỏ (Octokit + Zod + Upstash client, không import Three ở server); đặt `Cache-Control` để CDN trả lời thay function khi có thể (chi tiết thuộc agent caching).
-- **Expected benefit:** tránh migration bắt buộc về sau; Octokit chạy không giới hạn API. Cold start cụ thể: **Estimated impact** — docs không công bố số.
-- **Risk:** không còn chạy "gần user" — chấp nhận vì dữ liệu ở GitHub + Upstash một region.
-- **Đo:** cold-start p50/p95/p99 = duration của request đầu sau idle, lấy từ log có cờ `cold` (biến module-scope).
+- **Evidence:** Vercel docs 2026-12: recommend moving to Node.js; `runtime = 'edge'` deprecated since Next.js 16.3; Edge code size on Hobby 1 MB; Fluid compute reduces cold starts (bytecode cache, pre-warming, concurrency).
+- **Applied at:** `apps/web/app/api/**/route.ts` — do **not** export `runtime`. Do not write Edge-dependent code.
+- **Steps:** leave the default; keep functions small (Octokit + Zod + Upstash client, no importing Three on the server); set `Cache-Control` so the CDN answers instead of the function whenever possible (details belong to the caching agent).
+- **Expected benefit:** avoids a forced migration later; Octokit runs with no API restrictions. Specific cold start: **Estimated impact** — the docs publish no figures.
+- **Risk:** no longer running "close to the user" — accepted because the data is at GitHub + Upstash in one region.
+- **Measure:** cold-start p50/p95/p99 = duration of the first request after idle, taken from logs with a `cold` flag (a module-scope variable).
 
-### R7 — Functional core / imperative shell cho `@gitgalaxy/engine` (2a, 83, A)
+### R7 — Functional core / imperative shell for `@gitgalaxy/engine` (2a, 83, A)
 
-- **Evidence:** Parnas 1972; Mo TSE (Unstable Interface, Crossing gây lỗi nhiều nhất, 19 dự án); Le ICSA '18 (smell ⇒ issue + công bảo trì).
-- **Dependency rule:** `galaxy-schema` ← `galaxy-engine` (core) ← adapter. `galaxy-engine` có `dependencies` = chỉ `galaxy-schema`. Cấm: `react`, `three`, `@react-three/*`, `octokit`, `@upstash/*`, `fetch`, `process.env`, `Date.now`, `Math.random`.
-- **Vi phạm trong layout dự kiến:** `packages/galaxy-engine/{shaders,renderers}` cần Three.js/WebGL → kéo Three vào core, CLI và GitHub Action sẽ phải cài Three. `physics/` chỉ hợp lệ nếu là toán thuần.
-- **Áp dụng tại:** `packages/galaxy-engine/{generators,algorithms}` (+ `physics` nếu thuần) xuất `generateGalaxy(input, seed) → SceneDescription`. Chuyển `shaders/` và `renderers/` vào `apps/web/` (ví dụ `apps/web/src/scene/`); tách thành package renderer riêng khi có consumer thứ hai (embed).
-- **Enforce không cần tool mới:** pnpm không hoist dependency chưa khai báo → engine `import 'three'` sẽ fail ngay vì `three` không có trong `package.json` của nó. Thêm một test: đọc `package.json` của engine và assert danh sách `dependencies`. dependency-cruiser (2b, B) chỉ thêm khi có vi phạm thực tế.
-- **`github-sdk/cache.ts`:** cache là concern của shell. `github-sdk` nhận một tham số `cache?: { get, set }`; implementation Upstash nằm ở `apps/web`. CLI/Action truyền cache khác hoặc không truyền.
-- **Expected benefit:** engine chạy được ở Node, Web Worker, CLI, Action mà không sửa; test engine không cần DOM/WebGL. **Estimated impact**.
-- **Risk:** `SceneDescription` chính là "interface" dễ mất ổn định nhất (Mo et al.) → giữ nhỏ, đánh version (R8), chưa publish npm cho tới khi ổn định.
-- **Đo:** số dependency runtime của engine (mục tiêu: 1); thời gian test engine; số breaking change của `SceneDescription` mỗi tháng.
+- **Evidence:** Parnas 1972; Mo TSE (Unstable Interface and Crossing cause the most bugs, 19 projects); Le ICSA '18 (smell ⇒ issues + maintenance effort).
+- **Dependency rule:** `galaxy-schema` ← `galaxy-engine` (core) ← adapter. `galaxy-engine` has `dependencies` = `galaxy-schema` only. Forbidden: `react`, `three`, `@react-three/*`, `octokit`, `@upstash/*`, `fetch`, `process.env`, `Date.now`, `Math.random`.
+- **Violations in the planned layout:** `packages/galaxy-engine/{shaders,renderers}` need Three.js/WebGL → that pulls Three into the core, and the CLI and GitHub Action would have to install Three. `physics/` is only valid if it is pure math.
+- **Applied at:** `packages/galaxy-engine/{generators,algorithms}` (+ `physics` if pure) export `generateGalaxy(input, seed) → SceneDescription`. Move `shaders/` and `renderers/` into `apps/web/` (for example `apps/web/src/scene/`); split them into a separate renderer package once there is a second consumer (embed).
+- **Enforcement without a new tool:** pnpm does not hoist undeclared dependencies → the engine doing `import 'three'` fails immediately because `three` is not in its `package.json`. Add one test: read the engine's `package.json` and assert the `dependencies` list. dependency-cruiser (2b, B) is added only when there is an actual violation.
+- **`github-sdk/cache.ts`:** caching is a concern of the shell. `github-sdk` takes a parameter `cache?: { get, set }`; the Upstash implementation lives in `apps/web`. The CLI/Action passes a different cache or none.
+- **Expected benefit:** the engine runs in Node, a Web Worker, the CLI, the Action without modification; engine tests need no DOM/WebGL. **Estimated impact**.
+- **Risk:** `SceneDescription` is precisely the "interface" most likely to become unstable (Mo et al.) → keep it small, version it (R8), do not publish to npm until it is stable.
+- **Measure:** number of runtime dependencies of the engine (target: 1); engine test time; number of breaking changes to `SceneDescription` per month.
 
-### R8 — `schemaVersion` trong cache key, validate khi đọc (3b, 81, A)
+### R8 — `schemaVersion` in the cache key, validate on read (3b, 81, A)
 
-- **Evidence:** HotOS '23 C2: 2/3 catastrophic failure trong nghiên cứu được trích là do cross-version interaction; payload cache ghi bởi deploy cũ và đọc bởi deploy mới là đúng trường hợp đó.
-- **Áp dụng tại:** `packages/galaxy-schema/` export hằng `SCHEMA_VERSION`; adapter cache ở `apps/web` dùng key `gg:v{SCHEMA_VERSION}:galaxy:{login}`.
-- **Steps:** tăng version khi schema đổi không tương thích; đọc cache → `safeParse` → fail thì coi như miss và ghi đè; mọi key đều có TTL nên version cũ tự hết hạn, không cần script migrate.
-- **Expected benefit:** deploy không bao giờ crash vì payload cũ. **Estimated impact**.
-- **Risk:** bump version làm lạnh toàn bộ cache → tốn quota GitHub (5 000 req/giờ) ngay sau deploy; cần rate limit (R9) để không cạn token.
-- **Đo:** tỷ lệ `safeParse` fail khi đọc cache; cache hit rate trước/sau deploy.
+- **Evidence:** HotOS '23 C2: 2/3 of the catastrophic failures in the cited study were due to cross-version interaction; a cached payload written by an old deploy and read by a new deploy is exactly that case.
+- **Applied at:** `packages/galaxy-schema/` exports the constant `SCHEMA_VERSION`; the cache adapter in `apps/web` uses the key `gg:v{SCHEMA_VERSION}:galaxy:{login}`.
+- **Steps:** bump the version when the schema changes incompatibly; read the cache → `safeParse` → on failure treat it as a miss and overwrite; every key has a TTL so old versions expire on their own, no migration script needed.
+- **Expected benefit:** a deploy never crashes because of an old payload. **Estimated impact**.
+- **Risk:** bumping the version cools the entire cache → costs GitHub quota (5 000 req/hour) right after a deploy; a rate limit (R9) is needed so the token is not exhausted.
+- **Measure:** `safeParse` failure rate on cache reads; cache hit rate before/after a deploy.
 
-### R9 — Bảo vệ token + chống abuse (5b, 82, A)
+### R9 — Token protection + abuse prevention (5b, 82, A)
 
-- **Evidence:** OWASP API Top 10 2023 (API4, API7, API8, API10); giới hạn cứng GitHub 5 000 req/giờ/PAT, 100 concurrent, 2 000 points/phút GraphQL; Upstash free 500K command/tháng.
-- **Áp dụng tại:** `apps/web/app/api/**/route.ts`, `packages/github-sdk/client.ts`.
+- **Evidence:** OWASP API Top 10 2023 (API4, API7, API8, API10); GitHub hard limits 5 000 req/hour/PAT, 100 concurrent, 2 000 points/minute GraphQL; Upstash free 500K commands/month.
+- **Applied at:** `apps/web/app/api/**/route.ts`, `packages/github-sdk/client.ts`.
 - **Steps:**
-  1. Token chỉ ở server env (`GITHUB_TOKEN`), không có prefix `NEXT_PUBLIC_`; fine-grained PAT chỉ quyền đọc public; `github-sdk/client.ts` nhận token qua tham số, không tự đọc env.
-  2. Validate username bằng schema trước mọi lời gọi (API7/API10): chỉ ký tự chữ-số và gạch nối, độ dài tối đa theo quy tắc GitHub — quy tắc chính xác **Chưa xác minh được** trong phiên này, cần đối chiếu docs GitHub.
-  3. Rate limit theo IP bằng `@upstash/ratelimit` chỉ trên đường cache-miss (đường cache-hit không tốn command rate limit).
-  4. Giới hạn fan-out: trần số repo/số page mỗi user; không nhận URL tuỳ ý từ client.
-  5. Đọc header rate limit của GitHub; khi quota còn thấp thì trả dữ liệu cache cũ thay vì gọi tiếp.
-  6. Không log token/header Authorization; bật secret scanning + Dependabot của GitHub.
-- **Expected benefit:** một người spam username ngẫu nhiên không đốt hết quota chung. **Estimated impact**.
-- **Risk/cost:** mỗi lần check rate limit tốn command Redis (số command/lần **Chưa xác minh được**) → ngân sách 500K/tháng là ràng buộc thật; cần đo.
-- **Đo:** GitHub quota còn lại (min theo giờ), số 429 trả ra, Redis command/ngày so với 500K/tháng, error rate.
+  1. The token lives only in server env (`GITHUB_TOKEN`), with no `NEXT_PUBLIC_` prefix; a fine-grained PAT with read access to public data only; `github-sdk/client.ts` takes the token as a parameter and does not read env itself.
+  2. Validate the username with a schema before every call (API7/API10): alphanumeric characters and hyphens only, maximum length per GitHub's rules — the exact rules are **Not verified** in this session and need to be checked against the GitHub docs.
+  3. Rate limit by IP with `@upstash/ratelimit` only on the cache-miss path (the cache-hit path costs no rate limit commands).
+  4. Limit fan-out: a ceiling on the number of repos/pages per user; do not accept arbitrary URLs from the client.
+  5. Read GitHub's rate limit headers; when the quota is running low, return old cached data instead of making further calls.
+  6. Do not log the token/Authorization header; enable GitHub's secret scanning + Dependabot.
+- **Expected benefit:** one person spamming random usernames does not burn through the shared quota. **Estimated impact**.
+- **Risk/cost:** every rate limit check costs Redis commands (the number of commands per check is **Not verified**) → the 500K/month budget is a real constraint; it needs to be measured.
+- **Measure:** remaining GitHub quota (hourly min), number of 429s returned, Redis commands/day versus 500K/month, error rate.
 
-### R10 — Monorepo pnpm workspace (1b, 81, A) và Redis-only (6a, 80, A)
+### R10 — Monorepo pnpm workspace (1b, 81, A) and Redis-only (6a, 80, A)
 
-- **Monorepo:** Jaspan ICSE-SEIP '18 + Potvin CACM '16 ủng hộ visibility và dependency management tập trung; nhược điểm của monorepo (access control, toolchain riêng) không áp dụng cho solo dev. Áp dụng: `pnpm-workspace.yaml`, `workspace:*`. Đo: thời gian `pnpm install`, số PR chạm nhiều package.
-- **Redis-only:** `/api/explore` = một sorted set (score = thời điểm xem hoặc stars) + payload đã cache; Time Machine thử phương án 6b trước (suy từ lịch sử GitHub, không lưu snapshot). Đo: dung lượng Redis so với 250 MB, command/tháng so với 500K.
-- **Điều kiện kích hoạt Postgres (6e):** cần ít nhất một trong: (a) query nhiều chiều trên gallery (lọc ngôn ngữ + sắp xếp + phân trang + search); (b) tài khoản người dùng/dữ liệu do user tạo cần bền vững; (c) dữ liệu vượt ~250 MB; (d) snapshot lịch sử mà GitHub không tái tạo được và mất là không lấy lại được. Khi đó Neon free (1 GB/project, suspend sau 5 phút, wake vài trăm ms) là đủ.
-- **Điều kiện kích hoạt queue/background job (6f):** một lần fetch user vượt giới hạn duration 300 s, hoặc cần precompute hàng loạt. Trước đó: `waitUntil` cho việc sau response; refresh định kỳ bằng GitHub Actions `schedule` (≥5 phút, có thể trễ, tự tắt sau 60 ngày repo không hoạt động) hoặc Vercel Cron Hobby (1 lần/ngày, lệch tới 1 giờ, đang là legacy).
+- **Monorepo:** Jaspan ICSE-SEIP '18 + Potvin CACM '16 support visibility and centralized dependency management; the drawbacks of a monorepo (access control, separate toolchains) do not apply to a solo dev. Apply: `pnpm-workspace.yaml`, `workspace:*`. Measure: `pnpm install` time, number of PRs touching multiple packages.
+- **Redis-only:** `/api/explore` = one sorted set (score = time of viewing or stars) + the cached payload; Time Machine tries option 6b first (derived from GitHub history, no stored snapshots). Measure: Redis storage versus 250 MB, commands/month versus 500K.
+- **Trigger conditions for Postgres (6e):** at least one of the following is needed: (a) multi-dimensional queries on the gallery (language filter + sorting + pagination + search); (b) user accounts/user-generated data that must be durable; (c) data exceeding ~250 MB; (d) historical snapshots that GitHub cannot reproduce and that cannot be recovered once lost. At that point Neon free (1 GB/project, suspends after 5 minutes, wakes in a few hundred ms) is enough.
+- **Trigger conditions for a queue/background job (6f):** a single user fetch exceeds the 300 s duration limit, or bulk precomputation is needed. Before that: `waitUntil` for work after the response; periodic refresh with GitHub Actions `schedule` (≥5 minutes, may be late, disabled automatically after 60 days of repo inactivity) or Vercel Cron on Hobby (once/day, off by up to 1 hour, currently legacy).
 
-### Phần over-engineered so với MVP (đề xuất cắt/hoãn)
+### Parts over-engineered relative to the MVP (proposed to cut/postpone)
 
-Bằng chứng trực tiếp cho các mục này mỏng hơn các mục trên; chủ yếu suy ra từ Parnas (module nên che một quyết định dễ thay đổi), Mo et al. (interface không ổn định là nguồn lỗi lớn nhất) và ràng buộc free tier. Coi là **Estimated impact**.
+Direct evidence for these items is thinner than for the items above; they are mostly inferred from Parnas (a module should hide a decision that is likely to change), Mo et al. (unstable interfaces are the largest source of bugs) and the free tier constraints. Treat as **Estimated impact**.
 
-| Thành phần dự kiến | Đề xuất | Lý do |
+| Planned component | Proposal | Reason |
 |---|---|---|
-| `packages/ui/` | Cắt; đặt component trong `apps/web` | Chỉ có 1 consumer. Tách khi có app thứ hai (embed) |
-| `packages/galaxy-engine/{shaders,renderers}` | Chuyển vào `apps/web` | Vi phạm dependency rule của R7 |
-| `packages/github-sdk/cache.ts` | Thành tham số inject; implementation ở `apps/web` | Tránh gắn SDK với Upstash |
-| `docker-compose.yml` | Cắt | Upstash dùng HTTP, không có service local nào cần chạy; dev local dùng `Map` in-memory làm cache adapter |
-| PostgreSQL | Hoãn, theo điều kiện ở R10 | 6e điểm C ở MVP |
-| `tests/` ở root | Cắt; test cạnh code, E2E trong `apps/web/e2e` | R4 |
-| Turborepo | Hoãn (1c, B) | 3 package + 1 app: `pnpm -r` và `pnpm --filter` là đủ; docs Turborepo tự nói cache có thể chậm hơn với task nhanh. Thêm khi CI > ~5 phút (ngưỡng là **Estimated**) |
-| `turbo boundaries` | Không dùng | Experimental |
-| Edge runtime | Không dùng | Deprecated trong Next.js 16.3 |
-| OpenTelemetry tracing | Hoãn (5d, B) | Hobby không có Drains, log giữ 1 giờ → trace không có nơi nhận miễn phí đã xác minh |
-| Mutation testing | Hoãn sau MVP (4d, B) | Bằng chứng mạnh nhưng chi phí chạy cao; khi làm thì chỉ chạy trên `galaxy-engine`, theo lịch |
-| OpenSSF Scorecard, good-first-issue | Sau khi public (5e, B) | Tan FSE '20: gần một nửa GFI không do newcomer giải quyết → GFI cần mô tả rõ, scope nhỏ, có người hỗ trợ |
-| CLI, GitHub Action, embed | Sau MVP | R7 giữ cho việc này rẻ về sau |
+| `packages/ui/` | Cut; put components in `apps/web` | Only 1 consumer. Split when there is a second app (embed) |
+| `packages/galaxy-engine/{shaders,renderers}` | Move into `apps/web` | Violates the dependency rule of R7 |
+| `packages/github-sdk/cache.ts` | Becomes an injected parameter; implementation in `apps/web` | Avoids tying the SDK to Upstash |
+| `docker-compose.yml` | Cut | Upstash uses HTTP, there is no local service that needs to run; local dev uses an in-memory `Map` as the cache adapter |
+| PostgreSQL | Postpone, per the conditions in R10 | 6e scores C for the MVP |
+| `tests/` at the root | Cut; tests next to the code, E2E in `apps/web/e2e` | R4 |
+| Turborepo | Postpone (1c, B) | 3 packages + 1 app: `pnpm -r` and `pnpm --filter` are enough; the Turborepo docs themselves say the cache can be slower for fast tasks. Add it when CI > ~5 minutes (the threshold is **Estimated**) |
+| `turbo boundaries` | Do not use | Experimental |
+| Edge runtime | Do not use | Deprecated in Next.js 16.3 |
+| OpenTelemetry tracing | Postpone (5d, B) | Hobby has no Drains, logs are kept for 1 hour → traces have no verified free destination |
+| Mutation testing | Postpone until after the MVP (4d, B) | Strong evidence but high running cost; when done, run it only on `galaxy-engine`, on a schedule |
+| OpenSSF Scorecard, good-first-issue | After going public (5e, B) | Tan FSE '20: nearly half of GFIs are not resolved by newcomers → GFIs need a clear description, a small scope, and someone to support them |
+| CLI, GitHub Action, embed | After the MVP | R7 keeps this cheap later on |
 
-Layout MVP đề xuất: `apps/web/`, `packages/galaxy-schema/`, `packages/galaxy-engine/`, `packages/github-sdk/`, `docs/`, `examples/` (tuỳ chọn).
+Proposed MVP layout: `apps/web/`, `packages/galaxy-schema/`, `packages/galaxy-engine/`, `packages/github-sdk/`, `docs/`, `examples/` (optional).
 
-Việc B-tier vẫn nên làm ở mức tối thiểu vì gần như miễn phí: một dòng JSON log mỗi request (`route`, `status`, `durationMs`, `cacheHit`, `cold`, `ghRemaining`) và `/api/health` trả version + trạng thái Redis.
+B-tier work that should still be done at a minimal level because it is nearly free: one JSON log line per request (`route`, `status`, `durationMs`, `cacheHit`, `cold`, `ghRemaining`) and `/api/health` returning the version + Redis status.
 
 ---
 
 ## 5. Measurement plan
 
-| Metric | Cách đo | Baseline | Mục tiêu (**Estimated**, chưa có dữ liệu) |
+| Metric | How to measure | Baseline | Target (**Estimated**, no data yet) |
 |---|---|---|---|
-| CI duration p50/p95 | GitHub Actions run duration | Đo ở tuần 1 | p95 < 10 phút (ngưỡng DORA) |
-| Build cache hit rate | Chỉ khi bật Turborepo: tỷ lệ task cached / tổng; "Time Saved" trên dashboard Vercel Remote Cache | N/A ở MVP | Quyết định giữ/bỏ Turborepo dựa trên số đo |
-| Defect escape | Issue gắn nhãn `bug` phát hiện sau deploy / tổng bug | 0 | Theo dõi xu hướng, không đặt ngưỡng |
-| Flaky rate | Playwright: test pass sau retry / tổng run | 0 | < 1% run |
-| Mutation score (sau MVP) | StrykerJS trên `galaxy-engine` | Đo lần đầu | Theo dõi xu hướng |
-| Property test | Số counterexample, thời gian chạy | — | Engine test < 30 s |
-| Cold start p50/p95/p99 | Log `durationMs` với `cold=true` | Đo tuần đầu production | Ghi nhận, chưa đặt SLO |
-| Latency p50/p95/p99 theo route | Log JSON; tách cache hit / miss | Đo tuần đầu | SLO đề xuất: p95 cache-hit < 300 ms, p95 cache-miss < 5 s |
-| Availability / error rate | 5xx / tổng request | — | SLO đề xuất 99% tháng (không đặt cao hơn free tier cho phép) |
-| GitHub quota | `x-ratelimit-remaining` min theo giờ | — | Không bao giờ về 0 |
-| Redis usage | Dashboard Upstash: command/tháng, MB | — | < 500K command, < 250 MB |
-| Vercel usage | Active CPU-hrs, invocations | — | < 4 CPU-hrs, < 1M invocation |
-| Engine purity | `dependencies` của `galaxy-engine` | — | Chỉ `galaxy-schema` |
-| Cache schema mismatch | Tỷ lệ `safeParse` fail khi đọc cache | — | ~0 ngoài thời điểm bump version |
+| CI duration p50/p95 | GitHub Actions run duration | Measure in week 1 | p95 < 10 minutes (DORA threshold) |
+| Build cache hit rate | Only when Turborepo is enabled: ratio of cached tasks / total; "Time Saved" on the Vercel Remote Cache dashboard | N/A for the MVP | Decide whether to keep/drop Turborepo based on measurements |
+| Defect escape | Issues labeled `bug` found after deploy / total bugs | 0 | Track the trend, no threshold set |
+| Flaky rate | Playwright: tests passing after retry / total runs | 0 | < 1% of runs |
+| Mutation score (after the MVP) | StrykerJS on `galaxy-engine` | First measurement | Track the trend |
+| Property test | Number of counterexamples, run time | — | Engine tests < 30 s |
+| Cold start p50/p95/p99 | Log `durationMs` with `cold=true` | Measure in the first week of production | Record, no SLO set yet |
+| Latency p50/p95/p99 per route | JSON logs; split cache hit / miss | Measure in the first week | Proposed SLO: p95 cache-hit < 300 ms, p95 cache-miss < 5 s |
+| Availability / error rate | 5xx / total requests | — | Proposed SLO 99% monthly (not set higher than the free tier allows) |
+| GitHub quota | `x-ratelimit-remaining` hourly min | — | Never reaches 0 |
+| Redis usage | Upstash dashboard: commands/month, MB | — | < 500K commands, < 250 MB |
+| Vercel usage | Active CPU-hrs, invocations | — | < 4 CPU-hrs, < 1M invocations |
+| Engine purity | `dependencies` of `galaxy-engine` | — | `galaxy-schema` only |
+| Cache schema mismatch | `safeParse` failure rate on cache reads | — | ~0 outside version bumps |
 
-Hạn chế: log runtime Hobby chỉ giữ 1 giờ → percentile dài hạn cần tự cộng dồn (ví dụ counter trong Redis) và việc đó tốn command; cân nhắc sampling.
+Limitation: Hobby runtime logs are kept for only 1 hour → long-term percentiles have to be accumulated by hand (for example counters in Redis) and that costs commands; consider sampling.
 
-Benchmark A/B cho quyết định còn mở:
-- Turborepo: CI không Turborepo vs có Turborepo + Remote Cache, 20 PR liên tiếp, so p50/p95.
-- Rate limit: số command Redis cho mỗi request cache-miss có và không có `@upstash/ratelimit`.
-- Time Machine: 6b (suy từ GitHub) vs snapshot lưu Redis — số request GitHub và MB lưu trữ cho mỗi user.
+A/B benchmarks for decisions still open:
+- Turborepo: CI without Turborepo vs with Turborepo + Remote Cache, 20 consecutive PRs, compare p50/p95.
+- Rate limit: number of Redis commands per cache-miss request with and without `@upstash/ratelimit`.
+- Time Machine: 6b (derived from GitHub) vs snapshots stored in Redis — number of GitHub requests and MB of storage per user.
 
 ---
 
 ## 6. References
 
-Citations = Semantic Scholar, 2026-12-22. "Official GitHub" và "Benchmark" chỉ ghi khi thấy trong nguồn đã đọc.
+Citations = Semantic Scholar, 2026-12-22. "Official GitHub" and "Benchmark" are filled in only when seen in a source that was read.
 
 | # | Title | Authors | Year | Venue | CORE | Citations | DOI | URL | Official GitHub | Benchmark | Key contribution |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Towards Modern Development of Cloud Applications | S. Ghemawat, R. Grandl, S. Petrovic, M. Whittaker, P. Patel, I. Posva, A. Vahdat | 2023 | HotOS '23 | A | 27 | 10.1145/3593856.3595909 | https://doi.org/10.1145/3593856.3595909 | github.com/ServiceWeaver | App 11 microservices (ref [41] trong bài), Locust, 10 000 QPS | Logical monolith + runtime phân phối + atomic deploy |
-| 2 | Monolithic vs. Microservice Architecture: A Performance and Scalability Evaluation | G. Blinowski, A. Ojdowska, A. Przybyłek | 2022 | IEEE Access | N/A | 257 | 10.1109/ACCESS.2022.3152803 | https://doi.org/10.1109/ACCESS.2022.3152803 | Chưa xác minh được | Reference web app, 4 phiên bản (Java/.NET), local + Azure | Monolith nhanh hơn trên 1 máy; vertical scaling rẻ hơn |
-| 3 | Why Google stores billions of lines of code in a single repository | R. Potvin, J. Levenberg | 2016 | CACM | N/A | 199 | 10.1145/2854146 | https://doi.org/10.1145/2854146 | N/A | N/A | Mô tả monorepo ở Google |
-| 4 | Advantages and Disadvantages of a Monolithic Repository: A Case Study at Google | C. Jaspan, M. Jorde, A. Knight, C. Sadowski, E. K. Smith, C. Winter, E. Murphy-Hill | 2018 | ICSE-SEIP '18 | A* (ICSE) | 33 | 10.1145/3183519.3183550 | https://doi.org/10.1145/3183519.3183550 | N/A | Survey + developer tool logs | Trade-off monorepo vs multi-repo |
-| 5 | Monorepos: A Multivocal Literature Review | G. Brito, R. Terra, M. T. Valente | 2018 | VEM workshop / arXiv | Chưa xác minh được | 9 | 10.48550/arXiv.1810.09477 | https://arxiv.org/abs/1810.09477 | N/A | N/A | Tổng hợp lợi ích/thách thức monorepo |
+| 1 | Towards Modern Development of Cloud Applications | S. Ghemawat, R. Grandl, S. Petrovic, M. Whittaker, P. Patel, I. Posva, A. Vahdat | 2023 | HotOS '23 | A | 27 | 10.1145/3593856.3595909 | https://doi.org/10.1145/3593856.3595909 | github.com/ServiceWeaver | App with 11 microservices (ref [41] in the paper), Locust, 10 000 QPS | Logical monolith + distributed runtime + atomic deploy |
+| 2 | Monolithic vs. Microservice Architecture: A Performance and Scalability Evaluation | G. Blinowski, A. Ojdowska, A. Przybyłek | 2022 | IEEE Access | N/A | 257 | 10.1109/ACCESS.2022.3152803 | https://doi.org/10.1109/ACCESS.2022.3152803 | Not verified | Reference web app, 4 versions (Java/.NET), local + Azure | The monolith is faster on 1 machine; vertical scaling is cheaper |
+| 3 | Why Google stores billions of lines of code in a single repository | R. Potvin, J. Levenberg | 2016 | CACM | N/A | 199 | 10.1145/2854146 | https://doi.org/10.1145/2854146 | N/A | N/A | Describes the monorepo at Google |
+| 4 | Advantages and Disadvantages of a Monolithic Repository: A Case Study at Google | C. Jaspan, M. Jorde, A. Knight, C. Sadowski, E. K. Smith, C. Winter, E. Murphy-Hill | 2018 | ICSE-SEIP '18 | A* (ICSE) | 33 | 10.1145/3183519.3183550 | https://doi.org/10.1145/3183519.3183550 | N/A | Survey + developer tool logs | Monorepo vs multi-repo trade-offs |
+| 5 | Monorepos: A Multivocal Literature Review | G. Brito, R. Terra, M. T. Valente | 2018 | VEM workshop / arXiv | Not verified | 9 | 10.48550/arXiv.1810.09477 | https://arxiv.org/abs/1810.09477 | N/A | N/A | Synthesis of monorepo benefits/challenges |
 | 6 | On the criteria to be used in decomposing systems into modules | D. L. Parnas | 1972 | CACM | N/A | 5221 | 10.1145/361598.361623 | https://doi.org/10.1145/361598.361623 | N/A | N/A | Information hiding |
-| 7 | Hexagonal (Ports & Adapters) Architecture | A. Cockburn | 2005 | HaT Technical Report 2005.02 | N/A | Chưa xác minh được | N/A | https://alistair.cockburn.us/hexagonal-architecture | N/A | N/A | Ports & adapters |
-| 8 | Architecture Anti-Patterns: Automatically Detectable Violations of Design Principles | R. Mo, Y. Cai, R. Kazman, L. Xiao, Q. Feng | 2019 | IEEE TSE | N/A | 77 | 10.1109/TSE.2019.2910856 | https://doi.org/10.1109/TSE.2019.2910856 | Chưa xác minh được | 19 dự án lớn | Anti-pattern kiến trúc ⇒ bug/change-proneness |
-| 9 | An Empirical Study of Architectural Decay in Open-Source Software | D. M. Le, D. Link, A. Shahbazian, N. Medvidović | 2018 | ICSA '18 | A | 98 | 10.1109/ICSA.2018.00027 | https://doi.org/10.1109/ICSA.2018.00027 | Chưa xác minh được | 421 version / 8 hệ thống | Smell ⇒ issue + công bảo trì |
-| 10 | Technical debt and system architecture: The impact of coupling on defect-related activity | A. MacCormack, D. J. Sturtevant | 2016 | Journal of Systems and Software | N/A | 50 | 10.1016/j.jss.2016.06.007 | https://doi.org/10.1016/j.jss.2016.06.007 | N/A | Chưa xác minh được | Chưa xác minh được (chỉ có metadata) |
-| 11 | To Type or Not to Type: Quantifying Detectable Bugs in JavaScript | Z. Gao, C. Bird, E. T. Barr | 2017 | ICSE '17 | A* | 101 | 10.1109/ICSE.2017.75 | https://doi.org/10.1109/ICSE.2017.75 | Chưa xác minh được | 400 public bug | ~15% bug bắt được bởi Flow/TypeScript |
-| 12 | A large scale study of programming languages and code quality in GitHub | B. Ray, D. Posnett, V. Filkov, P. Devanbu | 2014 | FSE '14 | A* | 535 | 10.1145/2635868.2635922 | https://doi.org/10.1145/2635868.2635922 | Chưa xác minh được | 729 dự án GitHub (theo [13]) | Liên hệ ngôn ngữ–defect (bị phản bác một phần) |
-| 13 | On the Impact of Programming Languages on Code Quality: A Reproduction Study | E. D. Berger, C. Hollenbeck, P. Maj, O. Vitek, J. Vitek | 2019 | ACM TOPLAS | N/A | 77 | 10.1145/3340571 | https://doi.org/10.1145/3340571 | Chưa xác minh được | Dữ liệu của [12] | 11 → 4 ngôn ngữ, effect size rất nhỏ |
+| 7 | Hexagonal (Ports & Adapters) Architecture | A. Cockburn | 2005 | HaT Technical Report 2005.02 | N/A | Not verified | N/A | https://alistair.cockburn.us/hexagonal-architecture | N/A | N/A | Ports & adapters |
+| 8 | Architecture Anti-Patterns: Automatically Detectable Violations of Design Principles | R. Mo, Y. Cai, R. Kazman, L. Xiao, Q. Feng | 2019 | IEEE TSE | N/A | 77 | 10.1109/TSE.2019.2910856 | https://doi.org/10.1109/TSE.2019.2910856 | Not verified | 19 large projects | Architecture anti-patterns ⇒ bug/change-proneness |
+| 9 | An Empirical Study of Architectural Decay in Open-Source Software | D. M. Le, D. Link, A. Shahbazian, N. Medvidović | 2018 | ICSA '18 | A | 98 | 10.1109/ICSA.2018.00027 | https://doi.org/10.1109/ICSA.2018.00027 | Not verified | 421 versions / 8 systems | Smell ⇒ issues + maintenance effort |
+| 10 | Technical debt and system architecture: The impact of coupling on defect-related activity | A. MacCormack, D. J. Sturtevant | 2016 | Journal of Systems and Software | N/A | 50 | 10.1016/j.jss.2016.06.007 | https://doi.org/10.1016/j.jss.2016.06.007 | N/A | Not verified | Not verified (metadata only) |
+| 11 | To Type or Not to Type: Quantifying Detectable Bugs in JavaScript | Z. Gao, C. Bird, E. T. Barr | 2017 | ICSE '17 | A* | 101 | 10.1109/ICSE.2017.75 | https://doi.org/10.1109/ICSE.2017.75 | Not verified | 400 public bugs | ~15% of bugs catchable by Flow/TypeScript |
+| 12 | A large scale study of programming languages and code quality in GitHub | B. Ray, D. Posnett, V. Filkov, P. Devanbu | 2014 | FSE '14 | A* | 535 | 10.1145/2635868.2635922 | https://doi.org/10.1145/2635868.2635922 | Not verified | 729 GitHub projects (per [13]) | Language–defect association (partly refuted) |
+| 13 | On the Impact of Programming Languages on Code Quality: A Reproduction Study | E. D. Berger, C. Hollenbeck, P. Maj, O. Vitek, J. Vitek | 2019 | ACM TOPLAS | N/A | 77 | 10.1145/3340571 | https://doi.org/10.1145/3340571 | Not verified | Data of [12] | 11 → 4 languages, very small effect size |
 | 14 | QuickCheck: a lightweight tool for random testing of Haskell programs | K. Claessen, J. Hughes | 2000 | ICFP '00 | A | 1637 | 10.1145/351240.351266 | https://doi.org/10.1145/351240.351266 | N/A | N/A | Property-based testing |
-| 15 | Property-Based Testing in Practice | H. Goldstein, J. W. Cutler, D. Dickstein, B. C. Pierce, A. Head | 2024 | ICSE '24 | A* | 66 | 10.1145/3597503.3639581 | https://doi.org/10.1145/3597503.3639581 | N/A | 30 phỏng vấn (Jane Street) | PBT trong thực tế: lợi ích và rào cản |
-| 16 | An Empirical Analysis of UI-Based Flaky Tests | A. Romano, Z. Song, S. Grandhi, W. Yang, W. Wang | 2021 | ICSE '21 | A* | 66 | 10.1109/ICSE43902.2021.00141 | https://arxiv.org/abs/2103.02669 | Chưa xác minh được | 235 flaky test / 62 dự án | Nguyên nhân và cách sửa flaky UI test |
-| 17 | An empirical analysis of flaky tests | Q. Luo, F. Hariri, L. Eloussi, D. Marinov | 2014 | FSE '14 | A* | 578 | 10.1145/2635868.2635920 | https://doi.org/10.1145/2635868.2635920 | N/A | 201 commit / 51 dự án | Phân loại nguyên nhân flaky |
-| 18 | Are mutants a valid substitute for real faults in software testing? | R. Just, D. Jalali, L. Inozemtseva, M. D. Ernst, R. Holmes, G. Fraser | 2014 | FSE '14 | A* | 748 | 10.1145/2635868.2635929 | https://doi.org/10.1145/2635868.2635929 | Chưa xác minh được | 357 real fault / 5 app | Mutant score tương quan real fault detection |
-| 19 | Does Mutation Testing Improve Testing Practices? | G. Petrović, M. Ivanković, G. Fraser, R. Just | 2021 | ICSE '21 | A* | 80 | 10.1109/ICSE43902.2021.00087 | https://arxiv.org/abs/2103.07189 | N/A | 14.7M mutant, 1 502 bug (Google) | 70% bug coupled với mutant |
-| 20 | State of Mutation Testing at Google | G. Petrović, M. Ivanković | 2018 | ICSE-SEIP '18 | A* (ICSE) | 131 | 10.1145/3183519.3183521 | https://doi.org/10.1145/3183519.3183521 | N/A | Triển khai tại Google | Mutation testing diff-based trong code review |
-| 21 | Usage, costs, and benefits of continuous integration in open-source projects | M. Hilton, T. Tunnell, K. Huang, D. Marinov, D. Dig | 2016 | ASE '16 | A* | 441 | 10.1145/2970276.2970358 | https://doi.org/10.1145/2970276.2970358 | Chưa xác minh được | 34 544 dự án, 1 529 291 build | CI giúp release thường xuyên hơn |
-| 22 | The impact of continuous integration on other software development practices: A large-scale empirical study | Y. Zhao, A. Serebrenik, Y. Zhou, V. Filkov, B. Vasilescu | 2017 | ASE '17 | A* | 205 | 10.1109/ASE.2017.8115619 | https://doi.org/10.1109/ASE.2017.8115619 | Chưa xác minh được | Hàng trăm dự án GitHub dùng Travis CI | Tác động CI có sắc thái |
-| 23 | Taming Google-Scale Continuous Testing | A. Memon, Z. Gao, B. Nguyen, S. Dhanda, E. Nickell, R. Siemborski, J. Micco | 2017 | ICSE-SEIP '17 | A* (ICSE) | 265 | 10.1109/ICSE-SEIP.2017.16 | https://doi.org/10.1109/ICSE-SEIP.2017.16 | N/A | Chưa xác minh được | Chưa xác minh được (chỉ metadata) |
-| 24 | Peeking Behind the Curtains of Serverless Platforms | L. Wang, M. Li, Y. Zhang, T. Ristenpart, M. Swift | 2018 | USENIX ATC '18 | A | Chưa xác minh được | N/A | https://www.usenix.org/conference/atc18/presentation/wang-liang | Chưa xác minh được | >50 000 function instance (AWS, Azure, GCF) | Đo cold start, scalability, isolation |
-| 25 | Serverless in the Wild: Characterizing and Optimizing the Serverless Workload at a Large Cloud Provider | M. Shahrad et al. | 2020 | USENIX ATC '20 | A | 1074 | 10.48550/arXiv.2003.03423 (arXiv) | https://arxiv.org/abs/2003.03423 | Chưa xác minh được | Chưa xác minh được | Chưa xác minh được (chỉ metadata) |
-| 26 | OpenSSF Scorecard: On the Path Toward Ecosystem-Wide Automated Security Metrics | N. Zahan, P. Kanakiya, B. Hambleton, S. Shohan, L. Williams | 2023 | IEEE Security & Privacy 21(6) | N/A | 46 | 10.1109/MSEC.2023.3279773 | https://arxiv.org/abs/2208.03412 | github.com/ossf/scorecard (tool) | npm + PyPI | Đánh giá Scorecard trên 2 ecosystem |
-| 27 | A first look at good first issues on GitHub | X. Tan, M. Zhou, Z. Sun | 2020 | ESEC/FSE '20 | A* | 74 | 10.1145/3368089.3409746 | https://doi.org/10.1145/3368089.3409746 | Chưa xác minh được | 9 368 GFI / 816 dự án | Hiệu quả và vấn đề của GFI |
+| 15 | Property-Based Testing in Practice | H. Goldstein, J. W. Cutler, D. Dickstein, B. C. Pierce, A. Head | 2024 | ICSE '24 | A* | 66 | 10.1145/3597503.3639581 | https://doi.org/10.1145/3597503.3639581 | N/A | 30 interviews (Jane Street) | PBT in practice: benefits and barriers |
+| 16 | An Empirical Analysis of UI-Based Flaky Tests | A. Romano, Z. Song, S. Grandhi, W. Yang, W. Wang | 2021 | ICSE '21 | A* | 66 | 10.1109/ICSE43902.2021.00141 | https://arxiv.org/abs/2103.02669 | Not verified | 235 flaky tests / 62 projects | Causes of and fixes for flaky UI tests |
+| 17 | An empirical analysis of flaky tests | Q. Luo, F. Hariri, L. Eloussi, D. Marinov | 2014 | FSE '14 | A* | 578 | 10.1145/2635868.2635920 | https://doi.org/10.1145/2635868.2635920 | N/A | 201 commits / 51 projects | Classification of flakiness causes |
+| 18 | Are mutants a valid substitute for real faults in software testing? | R. Just, D. Jalali, L. Inozemtseva, M. D. Ernst, R. Holmes, G. Fraser | 2014 | FSE '14 | A* | 748 | 10.1145/2635868.2635929 | https://doi.org/10.1145/2635868.2635929 | Not verified | 357 real faults / 5 apps | Mutant score correlates with real fault detection |
+| 19 | Does Mutation Testing Improve Testing Practices? | G. Petrović, M. Ivanković, G. Fraser, R. Just | 2021 | ICSE '21 | A* | 80 | 10.1109/ICSE43902.2021.00087 | https://arxiv.org/abs/2103.07189 | N/A | 14.7M mutants, 1 502 bugs (Google) | 70% of bugs coupled with mutants |
+| 20 | State of Mutation Testing at Google | G. Petrović, M. Ivanković | 2018 | ICSE-SEIP '18 | A* (ICSE) | 131 | 10.1145/3183519.3183521 | https://doi.org/10.1145/3183519.3183521 | N/A | Deployment at Google | Diff-based mutation testing in code review |
+| 21 | Usage, costs, and benefits of continuous integration in open-source projects | M. Hilton, T. Tunnell, K. Huang, D. Marinov, D. Dig | 2016 | ASE '16 | A* | 441 | 10.1145/2970276.2970358 | https://doi.org/10.1145/2970276.2970358 | Not verified | 34 544 projects, 1 529 291 builds | CI helps release more frequently |
+| 22 | The impact of continuous integration on other software development practices: A large-scale empirical study | Y. Zhao, A. Serebrenik, Y. Zhou, V. Filkov, B. Vasilescu | 2017 | ASE '17 | A* | 205 | 10.1109/ASE.2017.8115619 | https://doi.org/10.1109/ASE.2017.8115619 | Not verified | Hundreds of GitHub projects using Travis CI | The impact of CI is nuanced |
+| 23 | Taming Google-Scale Continuous Testing | A. Memon, Z. Gao, B. Nguyen, S. Dhanda, E. Nickell, R. Siemborski, J. Micco | 2017 | ICSE-SEIP '17 | A* (ICSE) | 265 | 10.1109/ICSE-SEIP.2017.16 | https://doi.org/10.1109/ICSE-SEIP.2017.16 | N/A | Not verified | Not verified (metadata only) |
+| 24 | Peeking Behind the Curtains of Serverless Platforms | L. Wang, M. Li, Y. Zhang, T. Ristenpart, M. Swift | 2018 | USENIX ATC '18 | A | Not verified | N/A | https://www.usenix.org/conference/atc18/presentation/wang-liang | Not verified | >50 000 function instances (AWS, Azure, GCF) | Measures cold start, scalability, isolation |
+| 25 | Serverless in the Wild: Characterizing and Optimizing the Serverless Workload at a Large Cloud Provider | M. Shahrad et al. | 2020 | USENIX ATC '20 | A | 1074 | 10.48550/arXiv.2003.03423 (arXiv) | https://arxiv.org/abs/2003.03423 | Not verified | Not verified | Not verified (metadata only) |
+| 26 | OpenSSF Scorecard: On the Path Toward Ecosystem-Wide Automated Security Metrics | N. Zahan, P. Kanakiya, B. Hambleton, S. Shohan, L. Williams | 2023 | IEEE Security & Privacy 21(6) | N/A | 46 | 10.1109/MSEC.2023.3279773 | https://arxiv.org/abs/2208.03412 | github.com/ossf/scorecard (tool) | npm + PyPI | Evaluates Scorecard on 2 ecosystems |
+| 27 | A first look at good first issues on GitHub | X. Tan, M. Zhou, Z. Sun | 2020 | ESEC/FSE '20 | A* | 74 | 10.1145/3368089.3409746 | https://doi.org/10.1145/3368089.3409746 | Not verified | 9 368 GFIs / 816 projects | Effectiveness and problems of GFIs |
 
-Nguồn không phải paper (đã fetch 2026-12-22):
+Non-paper sources (fetched 2026-12-22):
 - Segment/Twilio — Goodbye Microservices: https://www.twilio.com/en-us/blog/developers/best-practices/goodbye-microservices
 - Shopify — Deconstructing the Monolith: https://shopify.engineering/deconstructing-monolith-designing-software-maximizes-developer-productivity
-- Prime Video (nguồn thứ cấp): https://www.infoq.com/news/2023/05/prime-ec2-ecs-saves-costs
+- Prime Video (secondary source): https://www.infoq.com/news/2023/05/prime-ec2-ecs-saves-costs
 - Vercel — Edge Runtime: https://vercel.com/docs/functions/runtimes/edge · Fluid compute: https://vercel.com/docs/fluid-compute · Cron usage: https://vercel.com/docs/cron-jobs/usage-and-pricing · Hobby plan: https://vercel.com/docs/plans/hobby · Remote Caching: https://vercel.com/docs/monorepos/remote-caching
 - Next.js — OpenTelemetry: https://nextjs.org/docs/app/guides/open-telemetry
 - Turborepo — Caching: https://turborepo.dev/docs/crafting-your-repository/caching · Boundaries: https://turborepo.dev/docs/reference/boundaries
@@ -389,12 +389,12 @@ Nguồn không phải paper (đã fetch 2026-12-22):
 - dependency-cruiser: https://github.com/sverweij/dependency-cruiser
 - CORE portal: https://portal.core.edu.au/conf-ranks/
 
-### Danh sách chưa xác minh (tổng hợp)
+### Not verified list (summary)
 
-1. Prime Video blog gốc (chỉ có InfoQ).
-2. Tiêu đề Jaspan et al.: nguồn index ghi "A Case Study at Google", khác tiêu đề trong đề bài.
-3. Tỷ lệ % category trong Luo et al.; số liệu của MacCormack & Sturtevant, Wang et al., Shahrad et al., Memon et al., Zahan et al. (full text).
-4. Tỷ lệ 70/20/10 và số liệu flaky của Google Testing Blog; benchmark DORA 2024; sách Accelerate.
-5. Citation của Wang et al., Cockburn, SRE Book; toàn bộ Google Scholar.
-6. Docs Valibot, StrykerJS, GitHub GraphQL `contributionsCollection`, quy tắc username GitHub, số command Redis mỗi lần `@upstash/ratelimit` check, flag summary của Turborepo.
-7. Mọi con số "Estimated impact" — chưa có benchmark trên repo vì repo còn trống.
+1. The original Prime Video blog (only InfoQ is available).
+2. Title of Jaspan et al.: the index sources record "A Case Study at Google", which differs from the title in the brief.
+3. Percentage per category in Luo et al.; figures of MacCormack & Sturtevant, Wang et al., Shahrad et al., Memon et al., Zahan et al. (full text).
+4. The 70/20/10 ratio and the flaky figures of the Google Testing Blog; the DORA 2024 benchmark; the book Accelerate.
+5. Citations of Wang et al., Cockburn, the SRE Book; all of Google Scholar.
+6. Docs for Valibot, StrykerJS, GitHub GraphQL `contributionsCollection`, GitHub's username rules, the number of Redis commands per `@upstash/ratelimit` check, Turborepo's summary flag.
+7. Every "Estimated impact" figure — there is no benchmark on the repo yet because the repo is still empty.
