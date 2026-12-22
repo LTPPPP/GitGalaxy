@@ -33,15 +33,20 @@ Ngoài phạm vi v0.1.0: đăng nhập, leaderboard, AI, multiplayer, Space Adve
 - [x] Shader hành tinh: value noise hash số nguyên, wrapped diffuse, Fresnel rim, hành tinh chết cho repo archived
 - [x] Trang chủ có form nhập username; dữ liệu demo khi dev không có `GITHUB_TOKEN`
 
+## Đã xong: Phase 2, đợt hai (2026-12-22)
+
+- [x] Màu ngôn ngữ chuẩn hoá trong Oklab cho nền tối + bảng màu Okabe–Ito cho người mù màu
+- [x] Moon cho forks (thang log, tối đa 8), tĩnh, không bấm được
+- [x] `GalaxyMap2D` (SVG): tự dùng khi không có WebGL2, và có nút chuyển
+
 ## Nhiệm vụ kế tiếp
 
 Còn lại của Phase 2:
 
 - [ ] Gọi GitHub thật với token (vẫn chưa làm)
-- [ ] `GalaxyMap2D` (SVG) làm fallback khi không có WebGL
-- [ ] Bảng màu ngôn ngữ chuẩn hoá OKLCH + chế độ Okabe–Ito (hiện dùng thẳng màu GitHub trả về)
-- [ ] Moon cho forks, quỹ đạo, `HeroPlanet` LOD khi focus
+- [ ] Quỹ đạo, `HeroPlanet` LOD khi focus
 - [ ] Test CPU↔GPU cho hash; Playwright smoke; lint `no-restricted-imports` cho `three`
+- [ ] Pan/zoom cho bản đồ 2D
 - [ ] DPR thích ứng (`PerformanceMonitor`) nếu sau này có animation liên tục
 
 Phase 3: OG image, RUM, Time Machine tầng 1, property test, benchmark mobile, bật chặn rate limit, deploy.

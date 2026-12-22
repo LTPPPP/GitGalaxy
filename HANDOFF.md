@@ -4,10 +4,18 @@ Cập nhật: 2026-12-22
 
 ## Trạng thái
 
-- Phase 1 đã commit và đẩy lên `origin/main` (CI pass). Phần lõi Phase 2 đã dựng xong, **chưa commit**.
-- `pnpm test` (23 test), `pnpm typecheck`, `pnpm build` đều pass.
-- Đã xem thử trong trình duyệt với dữ liệu demo 300 hành tinh: scene hiển thị, chọn repo trong danh sách thì camera bay tới, bấm hành tinh thì chọn đúng repo, bấm chỗ trống thì bỏ chọn, layout mobile đúng, console không có lỗi.
-- **Chưa gọi GitHub thật lần nào.** Chưa thử trên thiết bị mobile thật, Safari hay Firefox. Chưa đo FPS.
+- Phase 1 và phần lõi Phase 2 đã ở `origin/main` (CI pass). Đợt hai của Phase 2 (màu, moon, bản đồ 2D) đã dựng xong, **chưa commit**.
+- `pnpm test` (27 test), `pnpm typecheck`, `pnpm build` đều pass.
+- Đã xem thử trong trình duyệt với dữ liệu demo: moon hiện quanh hành tinh, nút bảng màu mù màu đổi màu cả scene lẫn danh sách, nút 2D map hiện bản đồ SVG có viền cho hành tinh đang chọn.
+- **Chưa gọi GitHub thật lần nào.** Chưa thử trên thiết bị mobile thật, Safari hay Firefox. Chưa đo FPS. Nhánh "không có WebGL2" chưa được thử thật (chỉ thử qua nút 2D map).
+
+## Đợt hai thêm gì
+
+- `packages/galaxy-engine/src/color.ts` — `hexToOklab`, `oklabToHex`, `normalizeColor` (kẹp L vào [0,62; 0,85], C tối đa 0,19), `planetColors(planets, mode)`, `OKABE_ITO`. Mã hex Okabe–Ito ghi theo trí nhớ, chưa đối chiếu nguồn gốc.
+- `mapping.ts` — `moonCount(forks) = min(8, round(log2(1 + forks)))`; channel `Moon`.
+- `scene/GalaxyCanvas.tsx` — `Moons` (InstancedMesh thứ hai, dùng chung shader); `Planets` nhận `colors` và ghi vào attribute sẵn có.
+- `components/GalaxyMap2D.tsx`; `GalaxyExplorer` có nút "2D map" và "Colour-blind palette", kiểm WebGL2 khi mount.
+- Moon của hai hành tinh cỡ lớn nằm sát nhau có thể chạm nhau; chưa xử lý.
 
 ## Phase 2 thêm gì
 
@@ -57,6 +65,6 @@ pnpm dev
 
 ## Bước tiếp theo
 
-1. Commit và đẩy phần Phase 2.
+1. Commit và đẩy đợt hai của Phase 2.
 2. Điền `GITHUB_TOKEN`, mở `/galaxy/<login>` cho một user và một organization, sửa query nếu GitHub báo lỗi.
 3. Làm phần còn lại của Phase 2 theo GOAL.md.

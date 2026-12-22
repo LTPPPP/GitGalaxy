@@ -1,9 +1,10 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useMemo, useState } from 'react'
-import { layoutGalaxy } from '@gitgalaxy/engine'
+import { useEffect, useMemo, useState } from 'react'
+import { layoutGalaxy, planetColors } from '@gitgalaxy/engine'
 import type { Galaxy } from '@gitgalaxy/schema'
+import { GalaxyMap2D } from './GalaxyMap2D'
 
 // The only entry point to three.js: it loads after the page is readable, never before.
 const GalaxyCanvas = dynamic(() => import('@/scene/GalaxyCanvas'), { ssr: false })
@@ -14,6 +15,15 @@ const number = new Intl.NumberFormat('en')
 export function GalaxyExplorer({ galaxy }: { galaxy: Galaxy }) {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [showAll, setShowAll] = useState(false)
+  const [colorBlind, setColorBlind] = useState(false)
+  const [flat, setFlat] = useState(false)
+  // null until checked in the browser; false sends the user to the 2D map instead of a blank canvas.
+  const [webgl, setWebgl] = useState<boolean | null>(null)
+  useEffect(() => setWebgl(Boolean(document.createElement('canvas').getContext('webgl2'))), [])
+  const colors = useMemo(
+    () => planetColors(galaxy.planets, colorBlind ? 'colorblind' : 'language'),
+    [galaxy, colorBlind],
+  )
   const layout = useMemo(() => layoutGalaxy(galaxy.planets, galaxy.owner.id), [galaxy])
   const byStars = useMemo(() => [...galaxy.planets].sort((a, b) => b.stars - a.stars), [galaxy])
   const selected = galaxy.planets.find((p) => p.id === selectedId)
@@ -29,7 +39,19 @@ export function GalaxyExplorer({ galaxy }: { galaxy: Galaxy }) {
   return (
     <>
       <div className="canvas" aria-hidden="true">
-        <GalaxyCanvas layout={layout} ownerId={owner.id} selectedId={selectedId} onSelect={setSelectedId} />
+        {webgl === false || flat ? (
+          <GalaxyMap2D layout={layout} colors={colors} selectedId={selectedId} onSelect={setSelectedId} />
+        ) : (
+          webgl && (
+            <GalaxyCanvas
+              layout={layout}
+              colors={colors}
+              ownerId={owner.id}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+            />
+          )
+        )}
       </div>
 
       {/* The same galaxy as real HTML: readable before the 3D loads, by screen readers, and without WebGL. */}
@@ -40,6 +62,17 @@ export function GalaxyExplorer({ galaxy }: { galaxy: Galaxy }) {
           {languages.length > 0 && <>. Mostly {languages.join(', ')}</>}.
           {galaxy.truncated && <> Showing the {number.format(galaxy.planets.length)} most starred.</>}
         </p>
+
+        <div className="toggles">
+          {webgl !== false && (
+            <button type="button" aria-pressed={flat} onClick={() => setFlat(!flat)}>
+              2D map
+            </button>
+          )}
+          <button type="button" aria-pressed={colorBlind} onClick={() => setColorBlind(!colorBlind)}>
+            Colour-blind palette
+          </button>
+        </div>
 
         <section aria-live="polite" className="selected">
           {selected ? (
@@ -63,7 +96,7 @@ export function GalaxyExplorer({ galaxy }: { galaxy: Galaxy }) {
           {(showAll ? byStars : byStars.slice(0, VISIBLE)).map((p) => (
             <li key={p.id}>
               <button type="button" aria-pressed={p.id === selectedId} onClick={() => setSelectedId(p.id)}>
-                <span className="dot" style={{ background: p.languageColor ?? '#8b949e' }} />
+                <span className="dot" style={{ background: colors.get(p.id) }} />
                 <span className="name">{p.name}</span>
                 <span className="stars">★ {number.format(p.stars)}</span>
               </button>

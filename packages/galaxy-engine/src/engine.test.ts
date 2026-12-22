@@ -1,7 +1,21 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import type { Planet } from '@gitgalaxy/schema'
-import { layoutGalaxy, pcg3d, planetRadius, R_MAX, rand01, raySphere, seedFromId } from './index'
+import {
+  hexToOklab,
+  layoutGalaxy,
+  moonCount,
+  normalizeColor,
+  OKABE_ITO,
+  oklabToHex,
+  pcg3d,
+  planetColors,
+  planetRadius,
+  R_MAX,
+  rand01,
+  raySphere,
+  seedFromId,
+} from './index'
 
 const M = 0xffffffffn
 function pcg3dRef(x: bigint, y: bigint, z: bigint) {
@@ -102,4 +116,41 @@ test('raySphere: hit, miss, behind, inside', () => {
   expect(raySphere(0, 0, 0, 0, 0, 1, 3, 0, 10, 2)).toBe(-1)
   expect(raySphere(0, 0, 0, 0, 0, 1, 0, 0, -10, 2)).toBe(-1)
   expect(raySphere(0, 0, 9, 0, 0, 1, 0, 0, 10, 2)).toBe(0)
+})
+
+test('moonCount is logarithmic and capped', () => {
+  expect([0, 1, 3, 7, 255, 50_000].map(moonCount)).toEqual([0, 1, 2, 3, 8, 8])
+})
+
+test('Oklab conversion: white is L=1 neutral, and hex round-trips', () => {
+  const [L, a, b] = hexToOklab('#ffffff')
+  expect(L).toBeCloseTo(1, 4)
+  expect(Math.hypot(a, b)).toBeLessThan(1e-4)
+  for (const hex of ['#3178c6', '#f1e05a', '#dea584', '#000080', '#701516', '#8b949e'])
+    expect(oklabToHex(hexToOklab(hex))).toBe(hex)
+})
+
+test('normalizeColor lifts dark colours, keeps hue, rejects junk', () => {
+  const navy = hexToOklab('#000080')
+  const lifted = hexToOklab(normalizeColor('#000080'))
+  expect(lifted[0]).toBeGreaterThan(0.6)
+  expect(Math.atan2(lifted[2], lifted[1])).toBeCloseTo(Math.atan2(navy[2], navy[1]), 1)
+  expect(normalizeColor('#dea584')).toBe('#dea584') // already in band: unchanged
+  expect(normalizeColor('red')).toBe('#8b949e')
+})
+
+test('planetColors: same language same colour; colour-blind mode uses Okabe-Ito for the top languages', () => {
+  const lang = (id: number, language: string | null, languageColor: string | null = null) => ({
+    ...planet(id),
+    language,
+    languageColor,
+  })
+  const ps = [lang(1, 'Rust', '#dea584'), lang(2, 'Rust', '#dea584'), lang(3, 'Zig'), lang(4, 'Zig'), lang(5, null)]
+  const normal = planetColors(ps, 'language')
+  expect(normal.get(1)).toBe(normal.get(2))
+  expect(normal.get(3)).toBe(normal.get(4))
+  expect(normal.get(3)).toMatch(/^#[0-9a-f]{6}$/)
+  expect(normal.get(5)).toBe('#8b949e')
+  const safe = planetColors(ps, 'colorblind')
+  expect([safe.get(1), safe.get(3), safe.get(5)]).toEqual([OKABE_ITO[0], OKABE_ITO[1], '#8b949e'])
 })

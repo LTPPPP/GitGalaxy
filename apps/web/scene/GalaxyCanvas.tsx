@@ -7,6 +7,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
   Channel,
+  moonCount,
   pcg3d,
   planetRadius,
   R_MAX,
@@ -21,7 +22,8 @@ import { createPlanetMaterial } from './planet-material'
 const FOV = 50
 const VIEW_K = 2 * Math.tan(THREE.MathUtils.degToRad(FOV) / 2) // visible width = distance * VIEW_K
 const MIN_PICK_RADIUS = 1.5 // small planets stay clickable
-const NO_LANGUAGE = '#8b949e'
+const GOLDEN_ANGLE = 2.39996323
+const MOON_COLOR = '#b9bfcc'
 
 interface Focus {
   x: number
@@ -30,19 +32,24 @@ interface Focus {
   radius: number
 }
 
-function Planets({ layout, onSelect }: { layout: GalaxyLayout; onSelect: (id: number) => void }) {
+function Planets({
+  layout,
+  colors,
+  onSelect,
+}: {
+  layout: GalaxyLayout
+  colors: Map<number, string>
+  onSelect: (id: number) => void
+}) {
   const ref = useRef<THREE.InstancedMesh>(null)
   const invalidate = useThree((s) => s.invalidate)
   const { order, positions } = layout
   const count = order.length
 
   const geometry = useMemo(() => {
-    const colors = new Float32Array(count * 3)
     const offsets = new Float32Array(count * 3)
     const dead = new Float32Array(count)
-    const color = new THREE.Color()
     order.forEach((planet, i) => {
-      color.set(planet.languageColor ?? NO_LANGUAGE).toArray(colors, 3 * i)
       const seed = seedFromId(planet.id)
       offsets[3 * i] = rand01(seed, Channel.NoiseX) * 64
       offsets[3 * i + 1] = rand01(seed, Channel.NoiseY) * 64
@@ -50,12 +57,21 @@ function Planets({ layout, onSelect }: { layout: GalaxyLayout; onSelect: (id: nu
       dead[i] = planet.archived ? 1 : 0
     })
     const g = new THREE.IcosahedronGeometry(1, 3)
-    g.setAttribute('aColor', new THREE.InstancedBufferAttribute(colors, 3))
+    g.setAttribute('aColor', new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3))
     g.setAttribute('aOffset', new THREE.InstancedBufferAttribute(offsets, 3))
     g.setAttribute('aDead', new THREE.InstancedBufferAttribute(dead, 1))
     return g
   }, [order, count])
   const material = useMemo(createPlanetMaterial, [])
+
+  // Colours are written into the existing attribute, so switching palette does not rebuild the mesh.
+  useLayoutEffect(() => {
+    const attribute = geometry.getAttribute('aColor') as THREE.InstancedBufferAttribute
+    const color = new THREE.Color()
+    order.forEach((planet, i) => color.set(colors.get(planet.id)!).toArray(attribute.array, 3 * i))
+    attribute.needsUpdate = true
+    invalidate()
+  }, [geometry, order, colors, invalidate])
 
   useLayoutEffect(() => {
     const mesh = ref.current!
@@ -97,6 +113,60 @@ function Planets({ layout, onSelect }: { layout: GalaxyLayout; onSelect: (id: nu
       onPointerOut={() => (document.body.style.cursor = '')}
     />
   )
+}
+
+/** Forks as moons. Static, decorative and not pickable; the fork count itself is in the panel. */
+function Moons({ layout }: { layout: GalaxyLayout }) {
+  const ref = useRef<THREE.InstancedMesh>(null)
+  const invalidate = useThree((s) => s.invalidate)
+  const { order, positions } = layout
+  const count = useMemo(() => order.reduce((sum, p) => sum + moonCount(p.forks), 0), [order])
+
+  const geometry = useMemo(() => {
+    const colors = new Float32Array(count * 3)
+    const offsets = new Float32Array(count * 3)
+    const grey = new THREE.Color(MOON_COLOR)
+    for (let i = 0; i < count; i++) {
+      grey.toArray(colors, 3 * i)
+      offsets[3 * i] = i * 1.7 // any distinct offset: just so moons do not all look identical
+    }
+    const g = new THREE.IcosahedronGeometry(1, 1)
+    g.setAttribute('aColor', new THREE.InstancedBufferAttribute(colors, 3))
+    g.setAttribute('aOffset', new THREE.InstancedBufferAttribute(offsets, 3))
+    g.setAttribute('aDead', new THREE.InstancedBufferAttribute(new Float32Array(count), 1))
+    return g
+  }, [count])
+  const material = useMemo(createPlanetMaterial, [])
+
+  useLayoutEffect(() => {
+    const mesh = ref.current
+    if (!mesh) return
+    mesh.raycast = () => {}
+    const matrix = new THREE.Matrix4()
+    let m = 0
+    order.forEach((planet, i) => {
+      const r = planetRadius(planet.stars)
+      const size = Math.max(0.1, r * 0.1)
+      const base = rand01(seedFromId(planet.id), Channel.Moon) * 2 * Math.PI
+      for (let k = 0; k < moonCount(planet.forks); k++) {
+        const angle = base + k * GOLDEN_ANGLE
+        const orbit = r * (1.35 + 0.08 * k) + 0.3
+        matrix
+          .makeScale(size, size, size)
+          .setPosition(
+            positions[3 * i]! + Math.cos(angle) * orbit,
+            positions[3 * i + 1]! + Math.sin(angle * 1.7) * r * 0.25,
+            positions[3 * i + 2]! + Math.sin(angle) * orbit,
+          )
+        mesh.setMatrixAt(m++, matrix)
+      }
+    })
+    mesh.instanceMatrix.needsUpdate = true
+    invalidate()
+  }, [order, positions, count, invalidate])
+
+  if (count === 0) return null
+  return <instancedMesh ref={ref} args={[geometry, material, count]} frustumCulled={false} />
 }
 
 function Starfield({ ownerId, radius }: { ownerId: number; radius: number }) {
@@ -204,11 +274,13 @@ function CameraRig({ focus, galaxyRadius }: { focus: Focus | null; galaxyRadius:
 
 export default function GalaxyCanvas({
   layout,
+  colors,
   ownerId,
   selectedId,
   onSelect,
 }: {
   layout: GalaxyLayout
+  colors: Map<number, string>
   ownerId: number
   selectedId: number | null
   onSelect: (id: number | null) => void
@@ -226,7 +298,8 @@ export default function GalaxyCanvas({
     <Canvas frameloop="demand" flat dpr={[1, 2]} camera={{ fov: FOV }} onPointerMissed={() => onSelect(null)}>
       <color attach="background" args={['#05060f']} />
       <Starfield ownerId={ownerId} radius={galaxyRadius} />
-      <Planets layout={layout} onSelect={onSelect} />
+      <Planets layout={layout} colors={colors} onSelect={onSelect} />
+      <Moons layout={layout} />
       {focus && (
         <mesh position={[focus.x, focus.y, focus.z]} scale={focus.radius * 1.25}>
           <sphereGeometry args={[1, 32, 16]} />

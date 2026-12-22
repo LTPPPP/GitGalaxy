@@ -12,3 +12,5 @@
 - 2026-12-22 — Với `frameloop="demand"`, không dùng `delta` của `useFrame` cho animation: sau khi idle nó rất lớn, và nếu kẹp lại thì animation chậm theo frame rate. Dùng `performance.now()` tính từ frame đầu của animation.
 - 2026-12-22 — Sandbox chặn ghi `.claude/launch.json` qua Bash nhưng công cụ Write ghi được; dev server để xem thử phải khởi động bằng preview của app, không phải Bash.
 - 2026-12-22 — Sau khi sửa file, trang dev có thể trắng vài giây trong lúc biên dịch lại; chờ rồi chụp lại trước khi kết luận là lỗi.
+- 2026-12-22 — Geometry truyền qua `args` của `<instancedMesh>` mà đổi thì R3F tạo lại mesh, làm mất `raycast` đã ghi đè. Dữ liệu hay đổi (màu) phải ghi vào attribute sẵn có rồi đặt `needsUpdate`, không tạo geometry mới.
+- 2026-12-22 — Lỗi `WebSocket ... /_next/hmr failed` trong console sau khi dừng rồi khởi động lại dev server là của lần tải trang trước, không phải lỗi của app.
