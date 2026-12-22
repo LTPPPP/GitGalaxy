@@ -2,7 +2,7 @@
 
 **Every developer has a universe.** GitGalaxy turns a GitHub account into an interactive 3D galaxy: the account is the sun, every public repository is a planet, and what each planet looks like and how it moves comes from real repository data.
 
-Live: https://gitgalaxy-five.vercel.app
+Live: https://gitgalaxy-vn.vercel.app
 
 ## What you see
 
@@ -27,8 +27,8 @@ Click a planet to follow it along its orbit and see its commits, contributors, s
 Two animated SVG cards can be embedded in any README. Replace the host with your own deployment if you run one.
 
 ```md
-[![GitGalaxy](https://gitgalaxy-five.vercel.app/api/card/<username>)](https://gitgalaxy-five.vercel.app/galaxy/<username>)
-[![Activity](https://gitgalaxy-five.vercel.app/api/card/<owner>/<repo>)](https://gitgalaxy-five.vercel.app/repo/<owner>/<repo>)
+[![GitGalaxy](https://gitgalaxy-vn.vercel.app/api/card/<username>)](https://gitgalaxy-vn.vercel.app/galaxy/<username>)
+[![Activity](https://gitgalaxy-vn.vercel.app/api/card/<owner>/<repo>)](https://gitgalaxy-vn.vercel.app/repo/<owner>/<repo>)
 ```
 
 ## Run it locally

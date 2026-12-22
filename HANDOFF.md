@@ -6,7 +6,7 @@ Updated: 2026-12-22
 
 - `origin/main` is at `0dbd032`, CI green. Not committed yet: camera follow, "Hide orbits", panel on the right, README badges section, animated SVG cards, time machine big bang, and the open-source files and English documentation.
 - Locally `pnpm test` (38 tests), `pnpm typecheck`, `pnpm build` and `pnpm e2e` (3 tests) pass.
-- The deployment at `https://gitgalaxy-five.vercel.app` loads real GitHub data. `/api/health` has not been re-checked since, so it is not known whether Upstash is connected.
+- The deployment at `https://gitgalaxy-vn.vercel.app` loads real GitHub data (the old `gitgalaxy-five.vercel.app` address no longer exists). `/api/health` reports `githubToken: true` but `cache: memory`: Upstash is not connected, so the cache is per server instance and does not survive restarts.
 - The SDK was run against real GitHub through `gh`: a 53-repository account in 2.5 s, a 248-repository organization in 6.8 s, a 1,000-repository organization (10 pages) in 28 s.
 - The GitHub repository is still private.
 

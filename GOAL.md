@@ -84,7 +84,7 @@ Out of scope for v0.1.0: sign-in, leaderboard, AI, multiplayer, Space Adventure,
 Needs the maintainer:
 
 - [ ] Make the GitHub repository public
-- [ ] Confirm `/api/health` reports `cache: upstash` on the deployment
+- [ ] Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` on Vercel: `/api/health` reports `cache: memory`
 - [ ] Check the cards in a real README on github.com
 - [ ] Choose where RUM data (Web Vitals + FPS) goes
 
