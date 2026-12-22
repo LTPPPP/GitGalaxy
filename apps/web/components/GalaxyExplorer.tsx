@@ -103,6 +103,8 @@ export function GalaxyExplorer({ galaxy, origin }: { galaxy: Galaxy; origin: str
               <a href={`https://github.com/${owner.login}/${selected.name}`} target="_blank" rel="noreferrer">
                 Open on GitHub
               </a>
+              {' · '}
+              <a href={`/repo/${owner.login}/${selected.name}`}>Activity</a>
             </>
           ) : (
             <p>Select a repository to fly to its planet.</p>

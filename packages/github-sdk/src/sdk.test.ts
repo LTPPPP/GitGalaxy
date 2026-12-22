@@ -1,7 +1,8 @@
 import { expect, test, vi } from 'vitest'
-import { galaxySchema } from '@gitgalaxy/schema'
+import { repoActivitySchema, galaxySchema } from '@gitgalaxy/schema'
 import {
   backoffDelay,
+  fetchRepoActivity,
   fetchUserGalaxy,
   getOrRevalidate,
   GithubError,
@@ -187,4 +188,67 @@ test('null (not found) is cached, with its own soft TTL', async () => {
   await getOrRevalidate(store, 'k', loader, opts)
   expect(loader).toHaveBeenCalledTimes(1)
   expect(JSON.parse(map.get('k')!).softExpiry).toBe(10)
+})
+
+// ---- repo activity ----
+
+const repoMeta = (extra: object = {}) => ({
+  databaseId: 77,
+  name: 'Hello',
+  isPrivate: false,
+  isArchived: false,
+  createdAt: '2020-01-01T00:00:00Z',
+  pushedAt: '2024-01-01T00:00:00Z',
+  stargazerCount: 5,
+  forkCount: 2,
+  owner: { login: 'Octo' },
+  issues: { totalCount: 3 },
+  pullRequests: { totalCount: 4 },
+  releases: { totalCount: 2, nodes: [{ publishedAt: '2021-01-01T00:00:00Z' }, { publishedAt: null }, null] },
+  languages: {
+    totalSize: 100,
+    edges: [
+      { size: 75, node: { name: 'Rust', color: '#dea584' } },
+      { size: 25, node: { name: 'Shell', color: null } },
+    ],
+  },
+  defaultBranchRef: { target: { history: { totalCount: 96 } } },
+  ...extra,
+})
+
+test('repo activity: counts commits per time slice in one aliased query', async () => {
+  const slices = Object.fromEntries(Array.from({ length: 48 }, (_, i) => [`b${i}`, { totalCount: i }]))
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(json({ data: { repository: repoMeta() } }))
+    .mockResolvedValueOnce(json({ data: { repository: { defaultBranchRef: { target: slices } } } }))
+  const activity = await fetchRepoActivity('octo', 'hello', { ...base, fetch, now: () => Date.UTC(2024, 0, 1) })
+
+  expect(repoActivitySchema.safeParse(activity).success).toBe(true)
+  expect(activity).toMatchObject({ id: 77, owner: 'Octo', name: 'Hello', commits: 96, releases: 2 })
+  expect(activity!.buckets).toEqual(Array.from({ length: 48 }, (_, i) => i))
+  expect(activity!.releaseDates).toEqual(['2021-01-01T00:00:00Z'])
+  expect(activity!.languages.map((l) => l.share)).toEqual([0.75, 0.25])
+
+  const query: string = JSON.parse(fetch.mock.calls[1]![1].body).query
+  expect(query.match(/history\(/g)).toHaveLength(48)
+  expect(query).toContain('b0: history(until: "2020-01-31T10:30:00.000Z")') // first slice is open-ended at the start
+  expect(query).toContain('until: "2024-01-01T00:00:00.000Z")') // last slice ends now
+})
+
+test('repo activity: private and missing repositories are null; empty repositories cost one call', async () => {
+  const privateRepo = vi.fn().mockResolvedValue(json({ data: { repository: repoMeta({ isPrivate: true }) } }))
+  expect(await fetchRepoActivity('octo', 'secret', { ...base, fetch: privateRepo })).toBeNull()
+  expect(privateRepo).toHaveBeenCalledTimes(1)
+
+  const missing = vi
+    .fn()
+    .mockResolvedValue(json({ data: { repository: null }, errors: [{ type: 'NOT_FOUND', message: 'nope' }] }))
+  expect(await fetchRepoActivity('octo', 'nope', { ...base, fetch: missing })).toBeNull()
+
+  const empty = vi.fn().mockResolvedValue(json({ data: { repository: repoMeta({ defaultBranchRef: null }) } }))
+  const activity = await fetchRepoActivity('octo', 'empty', { ...base, fetch: empty })
+  expect(activity).toMatchObject({ commits: 0 })
+  expect(activity!.buckets.every((n) => n === 0)).toBe(true)
+  expect(empty).toHaveBeenCalledTimes(1)
 })

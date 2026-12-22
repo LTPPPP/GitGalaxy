@@ -32,4 +32,16 @@ test('share image and bad usernames', async ({ request }) => {
   const svg = await card.text()
   expect(svg.match(/<circle /g)).toHaveLength(300)
   expect(svg).not.toContain('<script')
+
+  const repoCard = await request.get('/api/card/Demo/Some.Repo')
+  expect(repoCard.status()).toBe(200)
+  expect(await repoCard.text()).toContain('Activity of demo/some.repo')
+  expect((await request.get('/api/card/-bad-/repo')).status()).toBe(400)
+})
+
+test('repository page shows its history and a README snippet', async ({ page }) => {
+  await page.goto('/repo/demo/some-repo')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('demo/some-repo')
+  await expect(page.getByRole('img', { name: /Activity of demo\/some-repo/ })).toBeVisible()
+  await expect(page.getByLabel(/README/)).toHaveValue(/\/api\/card\/demo\/some-repo\)/)
 })

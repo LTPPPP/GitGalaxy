@@ -21,3 +21,8 @@
 - 2026-12-22 — Không gọi `expect()` trong vòng lặp lồng nhau: hơn một triệu lần gọi chạy 1,5 giây ở máy này nhưng quá 5 giây trên runner của GitHub và làm CI đỏ. Đếm bằng code thường rồi assert một lần (25 ms).
 - 2026-12-22 — "Pass ở local" chưa đủ cho test nặng: xem thời gian từng test trước khi push.
 - 2026-12-22 — README trên GitHub chỉ hiện ảnh (không iframe, không script) và tải ảnh qua proxy từ bên ngoài, nên thứ nhúng được là một endpoint ảnh có URL public.
+- 2026-12-22 — Bản deploy `https://gitgalaxy-five.vercel.app` chạy được nhưng `/api/health` báo `githubToken: false`, `cache: memory`: deploy xong chưa có nghĩa là đã đặt biến môi trường. Luôn gọi `/api/health` trước khi tin bản deploy.
+- 2026-12-22 — Đếm commit theo thời gian không cần tải commit: một query GraphQL với nhiều alias `history(since, until) { totalCount }`. Lát đầu bỏ `since` để không mất lịch sử import cũ hơn ngày tạo repo.
+- 2026-12-22 — Next.js chỉ cho một `next dev` mỗi thư mục app. Khi khung preview đang chạy server, chạy e2e bằng `E2E_PORT=3947 pnpm e2e`, đừng tắt server của người dùng.
+- 2026-12-22 — Các file tên có đuôi " 2" trong `.next` (bản nhân đôi do macOS) làm `tsc` báo trùng khai báo; xoá các bản nhân đôi trong `.next` là đủ, mã nguồn không bị ảnh hưởng.
+- 2026-12-22 — Trong URL, `..` bị chuẩn hoá trước khi tới route, nên không dùng nó để test nhánh "tên không hợp lệ".

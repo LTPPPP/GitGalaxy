@@ -4,10 +4,18 @@ Cập nhật: 2026-12-22
 
 ## Trạng thái
 
-- `origin/main` đang ở `16af34f` và **CI đỏ** ở commit đó: property test layout bị timeout 5 giây trên runner. Đã sửa ở local (25 ms), **chưa commit**. Bước Playwright trong CI vì thế chưa chạy lần nào trên GitHub.
-- Thẻ README (`/api/card/[username]`) đã dựng xong, **chưa commit**.
-- Ở local: `pnpm test` (32 test), `pnpm e2e` (2 test), `pnpm typecheck`, `pnpm build` đều pass.
-- **Chưa gọi GitHub thật lần nào.** Chưa deploy, nên thẻ README chưa dùng được ở đâu ngoài máy này. Chưa thử thẻ trong một README thật trên GitHub. Nhánh 429 của rate limit chưa được thử.
+- `origin/main` ở `1860f31`, CI xanh. Tính năng hoạt động của repo đã dựng xong, **chưa commit**.
+- Ở local: `pnpm test` (34 test), `E2E_PORT=3947 pnpm e2e` (3 test), `pnpm typecheck`, `pnpm build` đều pass.
+- Bản deploy: `https://gitgalaxy-five.vercel.app`. **Nó chưa có `GITHUB_TOKEN` và chưa nối Upstash** (`/api/health`: `githubToken: false`, `cache: memory`), nên `/api/galaxy/*`, `/api/card/*`, `/api/og/*` đều trả 503. `og:image` đã ra đúng domain.
+- **Vẫn chưa gọi GitHub thật lần nào**, kể cả query mới của repo (mới test bằng fixture). Nhánh 429 chưa thử.
+
+## Hoạt động của repo
+
+- `packages/galaxy-schema` — `repoNameSchema`, `repoActivitySchema`.
+- `packages/github-sdk/src/repo-activity.ts` — hai lần gọi GitHub: metadata, rồi 48 alias `history(since, until)`. Repo private hoặc không tồn tại trả `null`.
+- `apps/web/lib/galaxy.ts` — `viaGithub` (token, rate limit, khoá khi GitHub hết quota) dùng chung cho galaxy và repo; `getRepoActivity`.
+- `apps/web/lib/repo-card.ts` — `repoCardSvg`; dùng cho cả route thẻ lẫn trang.
+- Giới hạn đã biết: chỉ đếm commit trên nhánh mặc định; không có lịch sử star; tối đa 100 mốc release; repo cực lớn (kiểu `torvalds/linux`) có thể quá 8 giây và trả 503 — chưa thử.
 
 ## Thẻ README
 
@@ -87,6 +95,6 @@ pnpm dev
 
 ## Bước tiếp theo
 
-1. Commit và đẩy bản sửa test + thẻ README, kiểm CI xanh lại (bước Playwright mới).
+1. Commit và đẩy tính năng hoạt động của repo; đặt biến môi trường trên Vercel; kiểm `/api/health` rồi thử một repo thật.
 2. Điền `GITHUB_TOKEN`, mở `/galaxy/<login>` cho một user và một organization, sửa query nếu GitHub báo lỗi.
 3. Deploy Vercel + Upstash, rồi làm phần còn lại của Phase 3 theo GOAL.md.

@@ -56,11 +56,17 @@ Ngoài phạm vi v0.1.0: đăng nhập, leaderboard, AI, multiplayer, Space Adve
 - [x] `/api/card/[username]`: ảnh SVG 480×200 vẽ thiên hà, nhúng được vào README
 - [x] Trang galaxy có mục "Add this galaxy to a README" với đoạn Markdown để chép
 
+## Đã xong: hoạt động của từng repo (2026-12-22)
+
+- [x] SDK `fetchRepoActivity`: commit trọn đời chia 48 lát thời gian trong một query, release, ngôn ngữ, số liệu tổng; chỉ repo public
+- [x] `/api/card/[owner]/[repo]`: thẻ SVG cho README của repo
+- [x] `/repo/[owner]/[name]`: trang hoạt động + đoạn Markdown; panel trong galaxy có link "Activity"
+
 ## Nhiệm vụ kế tiếp
 
 Cần người dùng:
 
-- [ ] Gọi GitHub thật với token (vẫn chưa làm)
+- [ ] Đặt `GITHUB_TOKEN`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` trên Vercel (bản deploy đang thiếu cả ba) rồi redeploy; sau đó mới gọi được GitHub thật
 - [ ] Deploy Vercel + Upstash (thẻ README chỉ dùng được sau bước này); sau đó kiểm thẻ hiện đúng trong một README thật, và `og:image` ra URL tuyệt đối đúng domain và thử rate limit thật
 - [ ] Chọn nơi nhận số liệu RUM (Web Vitals + FPS)
 
