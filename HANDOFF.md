@@ -4,10 +4,18 @@ Cập nhật: 2026-12-22
 
 ## Trạng thái
 
-- Phase 1 và Phase 2 đã ở `origin/main` (CI pass). Đợt một của Phase 3 (Time Machine, ảnh chia sẻ) đã dựng xong, **chưa commit**.
-- `pnpm test` (28 test), `pnpm typecheck`, `pnpm build` đều pass.
-- Đã xem thử trong trình duyệt với dữ liệu demo: Play chạy từ repo đầu tiên tới hiện tại rồi tự dừng, kéo thanh trượt thì scene 3D, bản đồ 2D và danh sách cùng thu lại; `/api/og/demo` trả PNG 1200×630 có `Cache-Control` đúng; trang galaxy có đủ thẻ `og:` và `twitter:`.
-- **Chưa gọi GitHub thật lần nào.** Chưa deploy. Chưa thử trên thiết bị mobile thật, Safari hay Firefox. Chưa đo FPS. Chưa dán link vào một mạng xã hội nào để xem preview thật.
+- Phase 1, Phase 2 và đợt một của Phase 3 đã ở `origin/main` (CI pass). Đợt hai của Phase 3 đã dựng xong, **chưa commit**.
+- `pnpm test` (32 test), `pnpm e2e` (2 test), `pnpm typecheck`, `pnpm build` đều pass ở local.
+- **Chưa gọi GitHub thật lần nào.** Chưa deploy. Chưa thử trên thiết bị mobile thật, Safari hay Firefox. Chưa đo FPS.
+- Rate limit chặn thật **chưa được thử**: không có Redis thì limiter bị tắt, nên nhánh 429 chưa chạy lần nào.
+- Bước Playwright và các action bản mới trong CI chưa chạy trên GitHub cho tới khi push.
+
+## Phase 3 đợt hai thêm gì
+
+- `lib/rate-limit.ts` — `TooManyRequestsError`; `loadGalaxy` ném nó khi quá giới hạn. Chỉ tính trên cache miss, nên galaxy đã cache vẫn mở được. API trả 429, trang hiện thông báo riêng, `/api/og` trả 503.
+- `engine.test.ts` — property test với dữ liệu ngẫu nhiên từ seed cố định.
+- `playwright.config.ts`, `e2e/smoke.e2e.ts` — dev server cổng 3948, không cần token.
+- `.specify/` (GitHub Spec Kit) do người dùng thêm, chưa commit; không đụng vào khi chưa được yêu cầu.
 
 ## Phase 3 đợt một thêm gì
 
@@ -74,6 +82,6 @@ pnpm dev
 
 ## Bước tiếp theo
 
-1. Commit và đẩy đợt một của Phase 3.
+1. Commit và đẩy đợt hai của Phase 3, kiểm CI (bước Playwright mới).
 2. Điền `GITHUB_TOKEN`, mở `/galaxy/<login>` cho một user và một organization, sửa query nếu GitHub báo lỗi.
 3. Deploy Vercel + Upstash, rồi làm phần còn lại của Phase 3 theo GOAL.md.

@@ -1,0 +1,28 @@
+import { expect, test } from '@playwright/test'
+
+test('username -> galaxy -> pick a repository -> travel back in time', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('GitHub username').fill('Demo')
+  await page.getByRole('button', { name: 'Explore' }).click()
+
+  await expect(page).toHaveURL(/\/galaxy\/demo$/) // lowercased
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('demo')
+  // 3D canvas, or the SVG map when the browser has no WebGL2: either way something is drawn.
+  await expect(page.locator('.canvas canvas, .canvas svg').first()).toBeVisible()
+
+  await page.getByRole('button', { name: /^demo-repo-/ }).first().click()
+  await expect(page.getByRole('link', { name: 'Open on GitHub' })).toBeVisible()
+
+  const repos = page.getByRole('button', { name: /^demo-repo-/ })
+  const all = await repos.count()
+  await page.getByLabel('Time machine').fill(String(Date.UTC(2012, 0, 1)))
+  await expect(page.getByText(/of 300 repositories existed/)).toBeVisible()
+  expect(await repos.count()).toBeLessThan(all)
+})
+
+test('share image and bad usernames', async ({ request }) => {
+  const image = await request.get('/api/og/demo')
+  expect(image.status()).toBe(200)
+  expect(image.headers()['content-type']).toBe('image/png')
+  expect((await request.get('/api/galaxy/-bad-')).status()).toBe(400)
+})

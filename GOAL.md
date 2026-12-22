@@ -44,19 +44,25 @@ Ngoài phạm vi v0.1.0: đăng nhập, leaderboard, AI, multiplayer, Space Adve
 - [x] Time Machine tầng 1: thanh trượt + Play/Pause + biểu đồ số repo theo thời gian; chỉ phát lại ngày tạo repo
 - [x] Ảnh chia sẻ `/api/og/[username]` (1200×630) + thẻ Open Graph / Twitter trên trang galaxy
 
+## Đã xong: Phase 3, đợt hai (2026-12-22)
+
+- [x] Rate limit chặn thật: 30 lần tải galaxy chưa cache / phút / IP, trả 429 + `Retry-After`
+- [x] Property test cho engine (layout, `planetsExistingAt`, `raySphere`, `normalizeColor`)
+- [x] Playwright smoke (`pnpm e2e`), chạy trong CI bằng dữ liệu demo
+- [x] CI dùng action bản mới (checkout v7, setup-node v7, pnpm/action-setup v6)
+
 ## Nhiệm vụ kế tiếp
 
 Cần người dùng:
 
 - [ ] Gọi GitHub thật với token (vẫn chưa làm)
-- [ ] Deploy Vercel + Upstash; sau đó kiểm `og:image` ra URL tuyệt đối đúng domain
+- [ ] Deploy Vercel + Upstash; sau đó kiểm `og:image` ra URL tuyệt đối đúng domain và thử rate limit thật
+- [ ] Chọn nơi nhận số liệu RUM (Web Vitals + FPS)
 
-Còn lại của Phase 3:
+Còn lại:
 
-- [ ] RUM (Web Vitals + FPS) — cần chọn nơi nhận số liệu
-- [ ] Bật chặn rate limit (đang chỉ ghi log)
-- [ ] Property test cho engine; benchmark trên mobile thật
-- [ ] Playwright smoke; test CPU↔GPU cho hash; lint `no-restricted-imports` cho `three`
+- [ ] Benchmark trên mobile thật
+- [ ] Test CPU↔GPU cho hash; lint `no-restricted-imports` cho `three`
 
 Để sau: quỹ đạo, `HeroPlanet` LOD, pan/zoom bản đồ 2D, DPR thích ứng, Time Machine tầng 2 (lịch sử star).
 

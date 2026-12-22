@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { usernameSchema, type Galaxy } from '@gitgalaxy/schema'
 import { GalaxyExplorer } from '@/components/GalaxyExplorer'
 import { getGalaxy } from '@/lib/galaxy'
-import { clientIp } from '@/lib/rate-limit'
+import { clientIp, TooManyRequestsError } from '@/lib/rate-limit'
 
 type Props = { params: Promise<{ username: string }> }
 
@@ -27,7 +27,14 @@ export default async function GalaxyPage({ params }: Props) {
   let galaxy: Galaxy | null
   try {
     galaxy = (await getGalaxy(parsed.data, clientIp(await headers()))).value
-  } catch {
+  } catch (e) {
+    if (e instanceof TooManyRequestsError)
+      return (
+        <main className="message">
+          <h1>Too many galaxies at once</h1>
+          <p>You are loading new galaxies faster than we can fetch them. Please wait a minute.</p>
+        </main>
+      )
     return (
       <main className="message">
         <h1>GitHub is not answering right now</h1>

@@ -2,7 +2,7 @@ import { after } from 'next/server'
 import { fetchUserGalaxy, getOrRevalidate, GithubError } from '@gitgalaxy/github'
 import { galaxySchema, SCHEMA_VERSION, type Galaxy } from '@gitgalaxy/schema'
 import { demoGalaxy } from './demo-galaxy'
-import { overRateLimit } from './rate-limit'
+import { overRateLimit, TooManyRequestsError } from './rate-limit'
 import { store } from './store'
 
 const BLOCK_KEY = 'gh:blocked_until'
@@ -18,7 +18,7 @@ async function loadGalaxy(login: string, ip: string): Promise<Galaxy | null> {
     if (process.env.NODE_ENV !== 'production') return demoGalaxy(login)
     throw new Error('GITHUB_TOKEN is not set')
   }
-  await overRateLimit(ip)
+  if (await overRateLimit(ip)) throw new TooManyRequestsError('Too many requests')
   // GitHub told us when we may call again; until then every instance skips the call.
   if (await store.get(BLOCK_KEY)) throw new GithubError('rate_limited', 'GitHub quota exhausted')
   try {

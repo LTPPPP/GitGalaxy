@@ -2,7 +2,7 @@ import { GithubError } from '@gitgalaxy/github'
 import { usernameSchema } from '@gitgalaxy/schema'
 import { CACHE_NOT_FOUND, CACHE_OK, NO_STORE } from '../../../../lib/cache-headers'
 import { getGalaxy } from '../../../../lib/galaxy'
-import { clientIp } from '../../../../lib/rate-limit'
+import { clientIp, TooManyRequestsError } from '../../../../lib/rate-limit'
 
 const ROUTE = '/api/galaxy/[username]'
 
@@ -25,6 +25,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
     if (!value) return respond(404, { error: 'not_found' }, CACHE_NOT_FOUND)
     return respond(200, value, CACHE_OK, stale ? { 'X-GitGalaxy-Stale': '1' } : undefined)
   } catch (e) {
+    if (e instanceof TooManyRequestsError)
+      return respond(429, { error: 'too_many_requests' }, NO_STORE, { 'Retry-After': '60' })
     // Never cache a failure: the next request should get a fresh attempt.
     const reason = e instanceof GithubError ? e.kind : 'internal'
     console.error(JSON.stringify({ route: ROUTE, error: reason, message: e instanceof Error ? e.message : String(e) }))

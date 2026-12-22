@@ -164,3 +164,60 @@ test('planetsExistingAt counts the prefix of repos created by a moment', () => {
   expect(planetsExistingAt(order, at(4) + 1)).toBe(5)
   expect(planetsExistingAt(order, at(9) + 1e9)).toBe(10)
 })
+
+// Property tests: many random galaxies from a fixed seed, so a failure is reproducible.
+const random = (i: number, channel: number) => pcg3d(i, channel, 9001)[0] / 2 ** 32
+const randomGalaxy = (run: number, n: number): Planet[] =>
+  Array.from({ length: n }, (_, i) => ({
+    ...planet(i + 1, Math.floor(10 ** (random(run * 1000 + i, 1) * 5.5))),
+    id: 1 + Math.floor(random(run * 1000 + i, 2) * 2 ** 40) + i, // ids beyond 2^32, all distinct enough to sort
+    createdAt: new Date(Date.UTC(2010, 0, 1) + Math.floor(random(run * 1000 + i, 3) * 5e11)).toISOString(),
+  }))
+
+test('property: adding a newer repo never moves an existing planet, and no two planets overlap', () => {
+  for (let run = 0; run < 40; run++) {
+    const galaxy = randomGalaxy(run, 5 + Math.floor(random(run, 4) * 400))
+    const before = layoutGalaxy(galaxy, run)
+    const newer = { ...planet(1, 123), id: 2 ** 41, createdAt: '2099-01-01T00:00:00.000Z' }
+    const after = layoutGalaxy([newer, ...galaxy], run)
+    expect(after.positions.slice(0, before.positions.length)).toEqual(before.positions)
+
+    const { order, positions: p } = before
+    for (let i = 0; i < order.length; i++)
+      for (let j = i + 1; j < order.length; j++) {
+        const gap = Math.hypot(p[3 * i]! - p[3 * j]!, p[3 * i + 2]! - p[3 * j + 2]!)
+        expect(gap).toBeGreaterThan(planetRadius(order[i]!.stars) + planetRadius(order[j]!.stars))
+      }
+  }
+})
+
+test('property: planetsExistingAt agrees with a plain filter at any moment', () => {
+  for (let run = 0; run < 40; run++) {
+    const { order } = layoutGalaxy(randomGalaxy(run, 200), run)
+    const time = Date.UTC(2010, 0, 1) + random(run, 5) * 5e11
+    expect(planetsExistingAt(order, time)).toBe(order.filter((q) => Date.parse(q.createdAt) <= time).length)
+  }
+})
+
+test('property: a ray aimed at a sphere centre from outside hits at distance - radius', () => {
+  for (let i = 0; i < 500; i++) {
+    const [cx, cy, cz] = [1, 2, 3].map((c) => (random(i, c) - 0.5) * 200) as [number, number, number]
+    const radius = 0.5 + random(i, 4) * 5
+    const distance = Math.hypot(cx, cy, cz)
+    if (distance <= radius) continue
+    expect(raySphere(0, 0, 0, cx / distance, cy / distance, cz / distance, cx, cy, cz, radius)).toBeCloseTo(
+      distance - radius,
+      6,
+    )
+    expect(raySphere(0, 0, 0, -cx / distance, -cy / distance, -cz / distance, cx, cy, cz, radius)).toBe(-1)
+  }
+})
+
+test('property: any colour normalizes to a valid hex that is bright enough for a dark sky', () => {
+  for (let i = 0; i < 500; i++) {
+    const hex = '#' + Math.floor(random(i, 6) * 0x1000000).toString(16).padStart(6, '0')
+    const out = normalizeColor(hex)
+    expect(out).toMatch(/^#[0-9a-f]{6}$/)
+    expect(hexToOklab(out)[0]).toBeGreaterThan(0.55)
+  }
+})

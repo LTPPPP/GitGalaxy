@@ -7,11 +7,13 @@
     "typecheck": "tsc --noEmit && pnpm --filter web typecheck",
     "test": "vitest run",
     "build": "pnpm --filter web build",
-    "dev": "pnpm --filter web dev"
+    "dev": "pnpm --filter web dev",
+    "e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "latest",
     "typescript": "latest",
-    "vitest": "latest",
-    "@types/node": "latest"
+    "vitest": "latest"
   }
 }
