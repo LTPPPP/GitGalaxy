@@ -1,0 +1,17 @@
+{
+  "name": "gitgalaxy",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.8.1",
+  "scripts": {
+    "typecheck": "tsc --noEmit && pnpm --filter web typecheck",
+    "test": "vitest run",
+    "build": "pnpm --filter web build",
+    "dev": "pnpm --filter web dev"
+  },
+  "devDependencies": {
+    "typescript": "latest",
+    "vitest": "latest",
+    "@types/node": "latest"
+  }
+}

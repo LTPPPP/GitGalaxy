@@ -1,0 +1,10 @@
+# Lessons
+
+- 2026-12-22 — Yêu cầu research ghi "phân tích repo trước", nhưng repo trống. Phải kiểm tra repo trước khi lập kế hoạch; với greenfield thì problem lấy từ spec và "mapping paper → repository" trỏ vào cấu trúc file dự kiến, không phải code đang chạy.
+- 2026-12-22 — Các agent research song song không biết quyết định của nhau: sáu báo cáo mâu thuẫn ở 26 điểm (thuật toán layout, seed, vị trí shader, TTL, GSAP). Lần sau cố định trước các quyết định dùng chung (tên file, seed, layout) trong brief, hoặc dành một bước hoà giải trước khi tổng hợp.
+- 2026-12-22 — Bước xác minh độc lập bắt được lỗi mà agent gốc tự tin: CORE rank mà năm agent báo "đã tra" không tái lập được (cổng trả 403), một DOI trỏ sai bản in, và công thức layout tự mâu thuẫn với claim "hành tinh không dịch chuyển". Không coi báo cáo của agent là đã kiểm chứng.
+- 2026-12-22 — Google Scholar, cổng CORE, và nhiều PDF của ACM/IEEE chặn truy cập tự động. Citation count và CORE rank cần người kiểm tay nếu thực sự quan trọng.
+- 2026-12-22 — Sandbox của Claude Code chặn ba việc trong repo này: tạo `.git` (`git init`), ghi vào pnpm store (`pnpm install`), và mở cổng local (`next start`/`next dev` báo EPERM khi listen). Test, typecheck và `next build` chạy được trong sandbox. Muốn chạy server trong sandbox thì đặt `sandbox.network.allowLocalBinding: true`.
+- 2026-12-22 — TypeScript 7 không tự nạp `@types/node`; phải khai báo `"types": ["node"]` trong tsconfig.
+- 2026-12-22 — Khoảng cách gần nhất trên xoắn ốc Vogel `r = c·√(n+½)` đo được là 1,546·c (n ≤ 5000, cặp 0–3), nên `SPACING = 7` cho `R_MAX = 5`. Đổi `R_MAX` thì phải đổi `SPACING` và tăng `GENERATOR_VERSION`.
+- 2026-12-22 — Dùng `repositoryOwner` thay vì `user` trong GraphQL: ví dụ `vercel` trong spec là organization, `user(login)` sẽ trả null.
